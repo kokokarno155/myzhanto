@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes float {
+  0%, 100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(5px, -5px) rotate(2deg);
+  }
+  50% {
+    transform: translate(0, -10px) rotate(-2deg);
+  }
+  75% {
+    transform: translate(-5px, -5px) rotate(2deg);
+  }
+}
+
+.bubble-float {
+  position: absolute;
+  animation: float 6s ease-in-out infinite;
+  transition: all 0.3s ease-in-out;
+}
+
+.bubble-float:hover {
+  z-index: 10;
+  animation-play-state: paused;
+}
+
+/* Add cosmic background animation */
+@keyframes cosmic {
+  0% {
+    background-position: 0% 0%;
+  }
+  50% {
+    background-position: 100% 100%;
+  }
+  100% {
+    background-position: 0% 0%;
+  }
+}
+
+.cosmic-bg {
+  background: linear-gradient(45deg, #0f172a, #1e293b, #1e1b4b);
+  background-size: 400% 400%;
+  animation: cosmic 15s ease infinite;
+}
+
+/* Prevent text selection on mobile */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Prevent pull-to-refresh on mobile */
+html, body {
+  overscroll-behavior-y: contain;
+  overflow-x: hidden; /* Prevent horizontal overflow when dragging bubbles */
+}
