@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { BookOpen, ArrowLeft, PlusCircle, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { BookOpen, ArrowLeft, PlusCircle, ChevronLeft, ChevronRight, Loader, Search } from 'lucide-react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import Footer from '../components/Footer';
 
@@ -9,9 +9,42 @@ const PAGE_SIZE = 5;
 export default function Story() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [stories, setStories] = useState<any[]>([]);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [isLoading, setIsLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isSearching, setIsSearching] = useState(false);
+  const location = useLocation();
+  
+  // Modify the page initialization logic
+  const initialPage = React.useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    const savedPage = localStorage.getItem('lastStoryPage');
+    // Only use saved page if coming from StoryDetails
+    if (document.referrer.includes('/story/') && savedPage) {
+      return parseInt(savedPage);
+    }
+    return 1;
+  }, [location.search]);
+
+  const [currentPage, setCurrentPage] = useState(initialPage);
   const [totalPages, setTotalPages] = useState(1);
   const navigate = useNavigate();
+
+  // Split the URL update and localStorage update into separate effects
+  useEffect(() => {
+    if (location.pathname === '/story') {
+      localStorage.setItem('lastStoryPage', currentPage.toString());
+    }
+  }, [currentPage, location.pathname]);
+
+  useEffect(() => {
+    if (location.pathname === '/story') {
+      const searchParams = new URLSearchParams(location.search);
+      if (searchParams.get('page') !== currentPage.toString()) {
+        searchParams.set('page', currentPage.toString());
+        navigate(`?${searchParams.toString()}`, { replace: true });
+      }
+    }
+  }, [currentPage, location.pathname, location.search, navigate]);
 
   useEffect(() => {
     const admin = localStorage.getItem('admin');
@@ -22,37 +55,97 @@ export default function Story() {
 
   useEffect(() => {
     const fetchStories = async () => {
-      const { data, error, count } = await supabase
-        .from('stories')
-        .select('*', { count: 'exact' })
-        .order('made_on', { ascending: false }) // Changed ordering to made_on desc
-        .range((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE - 1);
+      setIsLoading(true);
+      try {
+        let query = supabase
+          .from('stories')
+          .select('*', { count: 'exact' })
+          .order('made_on', { ascending: false });
 
-      if (error) {
-        console.error('Error fetching stories:', error);
-      } else {
-        setStories(data);
-        setTotalPages(Math.ceil((count ?? 0) / PAGE_SIZE));
+        // Add search filter if there's a search query
+        if (searchQuery) {
+          query = query.or(`title.ilike.%${searchQuery}%,content.ilike.%${searchQuery}%`);
+        }
+
+        const { data, error, count } = await query
+          .range((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE - 1);
+
+        if (error) {
+          console.error('Error fetching stories:', error);
+        } else {
+          setStories(data);
+          setTotalPages(Math.ceil((count ?? 0) / PAGE_SIZE));
+        }
+      } catch (error) {
+        console.error('Error:', error);
+      } finally {
+        setIsLoading(false);
+        setIsSearching(false);
       }
     };
 
-    fetchStories();
-  }, [currentPage]);
+    // Debounce search
+    const timeoutId = setTimeout(() => {
+      fetchStories();
+    }, 300);
+
+    return () => clearTimeout(timeoutId);
+  }, [currentPage, searchQuery]);
 
   const handleCreateStory = () => {
     navigate('/admin/create-story');
   };
 
   const handlePreviousPage = () => {
-    if (currentPage > 1) {
+    if (currentPage > 1 && !isLoading) {
       setCurrentPage(currentPage - 1);
     }
   };
 
   const handleNextPage = () => {
-    if (currentPage < totalPages) {
+    if (currentPage < totalPages && !isLoading) {
       setCurrentPage(currentPage + 1);
     }
+  };
+
+  // Add search handler
+  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+    setIsSearching(true);
+    setCurrentPage(1); // Reset to first page when searching
+  };
+
+  const getPageNumbers = () => {
+    const pageNumbers = [];
+    const maxVisiblePages = 5;
+    
+    if (totalPages <= maxVisiblePages) {
+      // Show all pages if total is small
+      for (let i = 1; i <= totalPages; i++) {
+        pageNumbers.push(i);
+      }
+    } else {
+      // Always show first page
+      pageNumbers.push(1);
+      
+      if (currentPage > 3) {
+        pageNumbers.push('...');
+      }
+      
+      // Show pages around current page
+      for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+        pageNumbers.push(i);
+      }
+      
+      if (currentPage < totalPages - 2) {
+        pageNumbers.push('...');
+      }
+      
+      // Always show last page
+      pageNumbers.push(totalPages);
+    }
+    
+    return pageNumbers;
   };
 
   return (
@@ -70,11 +163,22 @@ export default function Story() {
         <h2 className="text-3xl font-bold">My Story</h2>
       </div>
 
+      {/* Add search bar for admin */}
       {isAdmin && (
-        <div className="mb-8 text-right">
+        <div className="mb-8 flex justify-between items-center gap-4">
+          <div className="relative flex-1">
+            <input
+              type="text"
+              placeholder="Search stories..."
+              value={searchQuery}
+              onChange={handleSearch}
+              className="w-full bg-gray-800 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+            />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+          </div>
           <button
             onClick={handleCreateStory}
-            className="inline-flex items-center gap-2 bg-gradient-to-r from-green-600 to-green-800 px-4 py-2 rounded-full hover:from-green-700 hover:to-green-900 transition-all transform hover:scale-105 shadow-lg"
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-green-600 to-green-800 px-4 py-2 rounded-full hover:from-green-700 hover:to-green-900 transition-all transform hover:scale-105 shadow-lg whitespace-nowrap"
           >
             <PlusCircle size={20} />
             <span>Create Story</span>
@@ -82,7 +186,16 @@ export default function Story() {
         </div>
       )}
       
-      <div className="prose prose-invert max-w-none space-y-8">
+      <div className="prose prose-invert max-w-none space-y-8 relative">
+        {(isLoading || isSearching) && (
+          <div className="absolute inset-0 bg-gray-900/50 backdrop-blur-sm flex items-center justify-center z-10">
+            <div className="flex items-center gap-2">
+              <Loader className="animate-spin" size={24} />
+              <span>{isSearching ? 'Searching...' : 'Loading stories...'}</span>
+            </div>
+          </div>
+        )}
+        
         {stories.map(story => (
           <Link
             key={story.id}
@@ -91,36 +204,43 @@ export default function Story() {
           >
             <h3 className="text-2xl font-semibold mb-2">{story.title}</h3>
             <p className="text-gray-400 text-sm mb-2">{story.made_on}</p>
-            <p className="text-gray-300 line-clamp-3">
-              {story.content}
-            </p>
-            {story.content.length > 100 && (
-              <span className="text-blue-400">...Read more</span>
-            )}
+            <div className="text-gray-300">
+              {story.content ? (
+                <>
+                  <p className="line-clamp-2">{story.content}</p>
+                  <span className="text-blue-400 mt-2 inline-block hover:underline">
+                    Read more...
+                  </span>
+                </>
+              ) : (
+                <p className="text-gray-400 italic">
+                  Click to read this story...
+                </p>
+              )}
+            </div>
           </Link>
         ))}
       </div>
 
-      <div className="flex justify-between items-center mt-8">
-        <button
-          onClick={handlePreviousPage}
-          disabled={currentPage === 1}
-          className="inline-flex items-center gap-2 text-gray-400 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <ChevronLeft size={20} />
-          <span>Previous</span>
-        </button>
-        <span className="text-gray-400">
-          Page {currentPage} of {totalPages}
-        </span>
-        <button
-          onClick={handleNextPage}
-          disabled={currentPage === totalPages}
-          className="inline-flex items-center gap-2 text-gray-400 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <span>Next</span>
-          <ChevronRight size={20} />
-        </button>
+      <div className="flex justify-center items-center gap-2 mt-8">
+        {getPageNumbers().map((pageNum, index) => (
+          pageNum === '...' ? (
+            <span key={`ellipsis-${index}`} className="text-gray-400">...</span>
+          ) : (
+            <button
+              key={pageNum}
+              onClick={() => setCurrentPage(Number(pageNum))}
+              disabled={isLoading || pageNum === currentPage}
+              className={`px-4 py-2 rounded ${
+                pageNum === currentPage
+                  ? 'bg-blue-600 text-white'
+                  : 'text-gray-400 hover:text-white hover:bg-gray-800'
+              } transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}
+            >
+              {pageNum}
+            </button>
+          )
+        ))}
       </div>
       <Footer />
     </div>

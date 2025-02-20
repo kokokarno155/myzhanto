@@ -43,8 +43,8 @@ const CreateStory = () => {
       setIsSubmitting(true);
       setError('');
 
-      if (!title.trim() || !content.trim()) {
-        setError('Please fill in all fields');
+      if (!title.trim()) {
+        setError('Title is required');
         return;
       }
 
@@ -82,7 +82,7 @@ const CreateStory = () => {
 
       const { error: insertError } = await supabase.from('stories').insert({
         title: title.trim(),
-        content: content.trim(),
+        content: content.trim() || null, // Allow empty content
         made_on: madeOn || null,
         url_link: urlLink.trim() || null,
         picture: pictureUrl,
@@ -97,8 +97,8 @@ const CreateStory = () => {
 
       navigate('/story');
     } catch (err) {
-      setError('Failed to create story. Please try again.');
-      console.error('Error creating story:', err);
+      setError('Failed to create story');
+      console.error('Error:', err);
     } finally {
       setIsSubmitting(false);
     }
