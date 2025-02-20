@@ -76,7 +76,8 @@ function App() {
             <Route path="/story/:maskedId" element={<StoryDetails />} />
             <Route path="/challenges" element={<Challenges />} />
             <Route path="/wish/:maskedId" element={<WishDetails />} />
-            <Route path="/admin/login" element={<AdminLogin />} />
+            <Route path="/admin-login" element={<AdminLogin />} />
+            <Route path="/admin/login" element={<AdminLogin />} /> {/* Keep this as fallback */}
             <Route path="/admin/create-story" element={<CreateStory />} />
             <Route path="/preview/:id" element={<ImagePreview />} />
           </Routes>

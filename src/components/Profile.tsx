@@ -100,8 +100,8 @@ export default function Profile() {
 
       {/* Bio Section */}
       <section className="mt-20 mb-12 text-center">
-        <h2 className="text-3xl font-bold mb-4">John Developer</h2>
-        <p className="text-xl text-gray-400 mb-6">Full Stack Developer | AI Enthusiast</p>
+        <h2 className="text-3xl font-bold mb-4">Shanto Moyrano</h2>
+        <p className="text-xl text-gray-400 mb-6">Business Analayst | AI Enthusiast</p>
         <p className="text-gray-300 max-w-2xl mx-auto mb-8">
           Passionate about creating beautiful web experiences and exploring the frontiers of AI technology.
           I love turning complex problems into simple, beautiful, and intuitive solutions.
@@ -110,11 +110,11 @@ export default function Profile() {
         <div className="flex justify-center gap-6 mb-12">
           <a href="#" className="flex items-center gap-2 text-blue-400 hover:text-blue-300 transition-colors">
             <Twitter size={24} />
-            <span>@johndev</span>
+            <span>@zhanto_moyzrano</span>
           </a>
           <a href="#" className="flex items-center gap-2 text-gray-400 hover:text-gray-300 transition-colors">
             <Github size={24} />
-            <span>github/johndev</span>
+            <span>github/zhanto</span>
           </a>
           <a href="#" className="flex items-center gap-2 text-green-400 hover:text-green-300 transition-colors">
             <Music size={24} />

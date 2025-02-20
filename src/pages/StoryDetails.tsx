@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { SUPABASE_BUCKET_NAME } from '../config/supabase.config';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Edit, Loader } from 'lucide-react'; // Add Loader import
 import { safeConsoleLog } from '../utils/maskLog';
 import Footer from '../components/Footer';
 
@@ -15,6 +15,28 @@ export default function StoryDetails() {
   const [pictureUrl, setPictureUrl] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState<{ view_count: number; cities: Record<string, number> }>({ view_count: 0, cities: {} });
   const fetched = useRef(false); // Flag to prevent duplicate fetch
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedContent, setEditedContent] = useState('');
+  const [editedTitle, setEditedTitle] = useState('');
+  const [editedMadeOn, setEditedMadeOn] = useState('');
+  const isAdmin = localStorage.getItem('admin');
+  const [isImageLoading, setIsImageLoading] = useState(true);
+  const [adjacentStories, setAdjacentStories] = useState<{
+    previous?: { id: string; title: string };
+    next?: { id: string; title: string };
+  }>({});
+
+  const navigate = useNavigate();
+
+  // Add this helper function to format the content
+  const formatContent = (content: string) => {
+    return content.split('\n').map((line, index) => (
+      <React.Fragment key={index}>
+        {line}
+        <br />
+      </React.Fragment>
+    ));
+  };
 
   useEffect(() => {
     if (fetched.current) return;
@@ -39,6 +61,7 @@ export default function StoryDetails() {
         } else {
           setStory(data);
           if (data.picture) {
+            setIsImageLoading(true);
             safeConsoleLog('Raw picture path:', data.picture);
             let filePath = data.picture.replace(/^\/+/, '').replace(/\/{2,}/g, '');
             // Remove any encoded "\x" patterns and leading "x"
@@ -67,9 +90,11 @@ export default function StoryDetails() {
               setPictureUrl(forcedSignedData.signedUrl);
               safeConsoleLog('Forced Signed URL:', forcedSignedData.signedUrl);
             }
+            setIsImageLoading(false);
           }
         }
       } catch (err) {
+        setIsImageLoading(false);
         setError('Invalid story ID');
         console.error('Error decoding story ID:', err);
       }
@@ -125,9 +150,80 @@ export default function StoryDetails() {
       }
     };
 
+    const fetchAdjacentStories = async (currentId: string) => {
+      // Fetch all stories ordered by made_on to determine next/previous
+      const { data: allStories } = await supabase
+        .from('stories')
+        .select('id, title, made_on')
+        .order('made_on', { ascending: false });
+
+      if (allStories) {
+        const currentIndex = allStories.findIndex(s => s.id === currentId);
+        if (currentIndex > -1) {
+          setAdjacentStories({
+            previous: currentIndex > 0 ? allStories[currentIndex - 1] : undefined,
+            next: currentIndex < allStories.length - 1 ? allStories[currentIndex + 1] : undefined,
+          });
+        }
+      }
+    };
+
+    if (maskedId) {
+      const id = atob(maskedId);
+      fetchAdjacentStories(id);
+    }
+
     fetchStory();
     fetchStoryAndUpdateAnalytics();
   }, [maskedId]);
+
+  const handleEditSubmit = async () => {
+    try {
+      const id = atob(maskedId!);
+      const { error: updateError } = await supabase
+        .from('stories')
+        .update({
+          title: editedTitle,
+          content: editedContent,
+          made_on: editedMadeOn || null
+        })
+        .eq('id', id);
+
+      if (updateError) throw updateError;
+      
+      setStory({ 
+        ...story, 
+        title: editedTitle,
+        content: editedContent,
+        made_on: editedMadeOn 
+      });
+      setIsEditing(false);
+    } catch (err) {
+      console.error('Error updating story:', err);
+      setError('Failed to update story');
+    }
+  };
+
+  // When starting edit mode, populate all fields
+  const startEditing = () => {
+    setIsEditing(true);
+    setEditedTitle(story.title || '');
+    setEditedContent(story.content || '');
+    setEditedMadeOn(story.made_on || '');
+  };
+
+  const handleNavigateToStory = (newStoryId: string) => {
+    // Reset states
+    setStory(null);
+    setPictureUrl(null);
+    setIsImageLoading(true);
+    setAnalytics({ view_count: 0, cities: {} });
+    fetched.current = false;
+
+    // Navigate to new story
+    const newMaskedId = btoa(newStoryId);
+    navigate(`/story/${newMaskedId}`);
+  };
 
   if (error) {
     return <p className="text-red-500 text-center mt-20">{error}</p>;
@@ -158,7 +254,64 @@ export default function StoryDetails() {
               year: 'numeric'
             })}
           </p>
-          <p className="text-gray-300 text-lg mb-8">{story.content}</p>
+          {/* Content section with edit functionality */}
+          <div className="relative">
+            {isAdmin && !isEditing && (
+              <button
+                onClick={startEditing}
+                className="absolute -right-2 -top-2 p-2 bg-gray-800 rounded-full hover:bg-gray-700 transition-colors"
+              >
+                <Edit size={16} />
+              </button>
+            )}
+
+            {isEditing ? (
+              <div className="space-y-4">
+                <input
+                  type="text"
+                  value={editedTitle}
+                  onChange={(e) => setEditedTitle(e.target.value)}
+                  className="w-full bg-gray-800 rounded-lg px-4 py-3"
+                  placeholder="Title"
+                />
+                <input
+                  type="date"
+                  value={editedMadeOn}
+                  onChange={(e) => setEditedMadeOn(e.target.value)}
+                  className="w-full bg-gray-800 rounded-lg px-4 py-3"
+                />
+                <textarea
+                  value={editedContent}
+                  onChange={(e) => setEditedContent(e.target.value)}
+                  className="w-full h-64 bg-gray-800 rounded-lg p-4 text-gray-300 text-lg"
+                />
+                <div className="flex justify-end gap-4">
+                  <button
+                    onClick={() => setIsEditing(false)}
+                    className="px-4 py-2 bg-gray-700 rounded hover:bg-gray-600 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleEditSubmit}
+                    className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700 transition-colors"
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+            ) : (
+                <div className="text-gray-300 text-lg mb-8 whitespace-pre-line">
+                {story.content ? (
+                  formatContent(story.content)
+                ) : (
+                  <p className="text-gray-400 italic">
+                    Sorry, the content you're looking for might have been deleted or archived.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
           {story.url_link && (
             <>
               <h3 className="text-xl font-semibold mb-2">Tautan yang tersedia</h3>
@@ -173,9 +326,16 @@ export default function StoryDetails() {
             </>
           )}
           {story.picture && (
-            <div className={`${story.url_link ? "mt-6" : ""}`}>
+            <div className={`${story.url_link ? "mt-6" : ""} relative`}>
               <h3 className="text-xl font-semibold mb-2">Pictura</h3>
-              {pictureUrl ? (
+              {isImageLoading ? (
+                <div className="w-64 h-64 bg-gray-800 rounded-xl flex items-center justify-center">
+                  <div className="flex items-center gap-2 text-gray-400">
+                    <Loader className="animate-spin" size={24} />
+                    <span>Loading image...</span>
+                  </div>
+                </div>
+              ) : pictureUrl ? (
                 <a href={`/preview/${story.id}`} className="block">
                   <img
                     src={pictureUrl}
@@ -191,7 +351,7 @@ export default function StoryDetails() {
                   />
                 </a>
               ) : (
-                <p className="text-gray-400 mt-4">Loading image preview...</p>
+                <p className="text-gray-400 mt-4">Failed to load image</p>
               )}
             </div>
           )}
@@ -210,6 +370,33 @@ export default function StoryDetails() {
             </div>
           )}
         </div>
+      </div>
+      <div className="max-w-4xl mx-auto mt-8 mb-8 flex justify-between items-center gap-4">
+        {adjacentStories.previous && (
+          <button
+            onClick={() => handleNavigateToStory(adjacentStories.previous!.id)}
+            className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors group flex-1"
+          >
+            <ArrowLeft className="transition-transform group-hover:-translate-x-2" />
+            <div className="overflow-hidden">
+              <div className="text-sm text-gray-500">Previous</div>
+              <div className="truncate">{adjacentStories.previous.title}</div>
+            </div>
+          </button>
+        )}
+        
+        {adjacentStories.next && (
+          <button
+            onClick={() => handleNavigateToStory(adjacentStories.next!.id)}
+            className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors group flex-1 justify-end text-right"
+          >
+            <div className="overflow-hidden">
+              <div className="text-sm text-gray-500">Next</div>
+              <div className="truncate">{adjacentStories.next.title}</div>
+            </div>
+            <ArrowRight className="transition-transform group-hover:translate-x-2" />
+          </button>
+        )}
       </div>
       <Footer />
     </div>
