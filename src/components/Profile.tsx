@@ -57,14 +57,14 @@ export default function Profile() {
   const menuItems = [
     {
       icon: <Compass className="text-purple-400" size={24} />,
-      title: "What Might Interest You",
-      description: "Discover curated content based on your interests",
+      title: "Might Interest You",
+      description: "Discover what something might interest you",
       path: "/interests",
       bgImage: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1200&auto=format&fit=crop&q=60"
     },
     {
       icon: <BookOpen className="text-blue-400" size={24} />,
-      title: "My Short Story",
+      title: "Storieesss",
       description: "A glimpse into my journey and experiences",
       path: "/story",
       bgImage: "https://images.unsplash.com/photo-1518818419601-72c8673f5852?w=1200&auto=format&fit=crop&q=60"
@@ -72,7 +72,7 @@ export default function Profile() {
     {
       icon: <Trophy className="text-yellow-400" size={24} />,
       title: "Challenges",
-      description: "Join coding challenges and showcase your skills",
+      description: "Challenge to learn, grow, and have fun",
       path: "/challenges",
       bgImage: "https://images.unsplash.com/photo-1534972195531-d756b9bfa9f2?w=1200&auto=format&fit=crop&q=60"
     }
@@ -84,13 +84,13 @@ export default function Profile() {
       <section className="mb-12">
         <div className="relative">
           <img
-            src="https://images.unsplash.com/photo-1707343843437-caacff5cfa74?w=1200&auto=format&fit=crop&q=60&ixlib=rb-4.0.3"
+            src="https://scontent.cdninstagram.com/v/t51.2885-15/73177685_597617647647901_8519448215825651450_n.jpg?stp=c288.0.864.864a_dst-jpg_e35_s640x640_tt6&_nc_cat=100&ccb=1-7&_nc_sid=18de74&_nc_ohc=9AuaZ0Gc2BUQ7kNvgE9etNd&_nc_oc=Adhn_Dy4u2S00NbNyBaNquPPOQjGw1e9AFrB3apg4Db8vfQBqHKKP-B9Xn5aCCoL4ac&_nc_zt=23&_nc_ht=scontent.cdninstagram.com&oh=00_AYD9DZk7V1txhs0ekzlBW4EsU5tco3QDvkDumKUcvR2f8A&oe=67C8011A"
             alt="Cover"
             className="w-full h-48 object-cover rounded-xl"
           />
           <div className="absolute left-1/2 -translate-x-1/2 -bottom-16">
             <img
-              src="https://images.unsplash.com/photo-1707343848655-a196bfe88861?w=400&auto=format&fit=crop&q=60&ixlib=rb-4.0.3"
+              src="https://scontent.fkno9-3.fna.fbcdn.net/v/t1.6435-9/58373586_2132812703469559_8783387778801991680_n.jpg?_nc_cat=109&ccb=1-7&_nc_sid=6ee11a&_nc_eui2=AeEe6f-VXeL_WdiKLTC_gRwY8dBxxCHv0Xvx0HHEIe_RezoS40luqaGEQpe7icEexV-Bd-5CdxWvNgIu-K_XZ93C&_nc_ohc=laWi0D8NsksQ7kNvgGksx29&_nc_oc=AdgRXaSc4lr19RtJpeSagM_Kj0LcktNwycDcfEGBdUmIHJLKqFEJwHtNWaQIMwvb3MY&_nc_zt=23&_nc_ht=scontent.fkno9-3.fna&_nc_gid=A3RiHf-aE0xYtgfm23QgFtZ&oh=00_AYBO8HIWyhJ7nXpINzfTZO6MwXWPRypB7iL96PX5nTud7w&oe=67E98618"
               alt="Profile"
               className="w-32 h-32 rounded-full border-4 border-black"
             />
@@ -103,8 +103,7 @@ export default function Profile() {
         <h2 className="text-3xl font-bold mb-4">Shanto Moyrano</h2>
         <p className="text-xl text-gray-400 mb-6">Business Analayst | AI Enthusiast</p>
         <p className="text-gray-300 max-w-2xl mx-auto mb-8">
-          Passionate about creating beautiful web experiences and exploring the frontiers of AI technology.
-          I love turning complex problems into simple, beautiful, and intuitive solutions.
+          Passionate to do something.
         </p>
         
         <div className="flex justify-center gap-6 mb-12">

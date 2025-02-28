@@ -2,7 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 
-const CreateStory = () => {
+interface LinkItem {
+  url: string;
+  title: string;
+}
+
+export default function CreateStory() {
   const navigate = useNavigate();
   // All hooks are declared unconditionally:
   const [admin, setAdmin] = useState<any>(null);
@@ -13,6 +18,7 @@ const CreateStory = () => {
   const [picture, setPicture] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [links, setLinks] = useState<LinkItem[]>([{ url: '', title: '' }]);
 
   useEffect(() => {
     const storedAdmin = localStorage.getItem('admin');
@@ -37,68 +43,78 @@ const CreateStory = () => {
     }
   };
 
+  const handleLinkChange = (index: number, field: keyof LinkItem, value: string) => {
+    const newLinks = [...links];
+    newLinks[index][field] = value;
+    setLinks(newLinks);
+  };
+
+  const addLink = () => {
+    setLinks([...links, { url: '', title: '' }]);
+  };
+
+  const removeLink = (index: number) => {
+    setLinks(links.filter((_, i) => i !== index));
+  };
+
   const handleSubmit = async () => {
     try {
       if (isSubmitting) return;
       setIsSubmitting(true);
       setError('');
 
-      if (!title.trim()) {
-        setError('Title is required');
-        return;
-      }
+      // Create the story data object
+      const storyData: {
+        title: string;
+        content: string | null;
+        made_on: string | null;
+        created_at: string;
+        admin_id: any;
+        url_links: LinkItem[] | null;
+        picture?: string;
+      } = {
+        title: title.trim(),
+        content: content.trim() || null,
+        made_on: madeOn || null,
+        created_at: new Date().toISOString(),
+        admin_id: admin.id,
+        // Process links: keep URL but make title optional
+        url_links: links
+          .filter(link => link.url.trim()) // Only keep links with URLs
+          .map(link => ({
+            url: link.url.trim(),
+            title: link.title.trim() || ' ' // Empty string for missing titles
+          }))
+      };
 
-      if (!admin.id) {
-        setError('Admin not logged in');
-        return;
-      }
-
-      let pictureUrl = null;
+      // Handle image upload
       if (picture) {
-        // Create a clean filename
         const timestamp = Date.now();
         const cleanFileName = picture.name.toLowerCase().replace(/[^a-z0-9.]/g, '_');
-        const filePath = `${timestamp}_${cleanFileName}`; // Remove the 'picture/' prefix
+        const filePath = `${timestamp}_${cleanFileName}`;
 
-        const { data, error: uploadError } = await supabase.storage
+        const { error: uploadError } = await supabase.storage
           .from('picture')
           .upload(filePath, picture, {
             cacheControl: '3600',
             upsert: false
           });
 
-        if (uploadError) {
-          console.error('Upload error:', uploadError);
-          throw uploadError;
-        }
-
-        // Get the public URL right after upload
-        const { data: publicUrlData } = supabase.storage
-          .from('picture')
-          .getPublicUrl(filePath);
-
-        pictureUrl = filePath; // Store only the filename in the database
+        if (uploadError) throw uploadError;
+        storyData.picture = filePath;
       }
 
-      const { error: insertError } = await supabase.from('stories').insert({
-        title: title.trim(),
-        content: content.trim() || null, // Allow empty content
-        made_on: madeOn || null,
-        url_link: urlLink.trim() || null,
-        picture: pictureUrl,
-        created_at: new Date().toISOString(),
-        admin_id: admin.id
-      });
+      // Insert the story
+      const { error: insertError } = await supabase
+        .from('stories')
+        .insert(storyData);
 
-      if (insertError) {
-        console.error('Insert error:', insertError);
-        throw insertError;
-      }
+      if (insertError) throw insertError;
 
       navigate('/story');
     } catch (err) {
-      setError('Failed to create story');
       console.error('Error:', err);
+      setError('Failed to create story');
     } finally {
       setIsSubmitting(false);
     }
@@ -137,18 +153,62 @@ const CreateStory = () => {
           className="w-full bg-gray-800 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
         />
         <input
-          type="text"
-          placeholder="URL Link"
-          value={urlLink}
-          onChange={(e) => setUrlLink(e.target.value)}
-          className="w-full bg-gray-800 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-        />
-        <input
           type="file"
           accept="image/*"
           onChange={handleFileChange}
           className="w-full bg-gray-800 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
         />
+        <div className="space-y-4 mb-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-semibold">URL Links</h3>
+            <button
+              type="button"
+              onClick={addLink}
+              className="px-4 py-2 bg-blue-600 rounded-full hover:bg-blue-700 transition-colors flex items-center gap-2"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Add Link</span>
+            </button>
+          </div>
+
+          {links.map((link, index) => (
+            <div 
+              key={index} 
+              className="relative p-4 bg-gray-800 rounded-lg group animate-fadeIn"
+            >
+              <div className="grid gap-3">
+                <input
+                  type="text"
+                  placeholder="Link Title"
+                  value={link.title}
+                  onChange={(e) => handleLinkChange(index, 'title', e.target.value)}
+                  className="w-full bg-gray-700 rounded px-4 py-2"
+                />
+                <input
+                  type="url"
+                  placeholder="https://..."
+                  value={link.url}
+                  onChange={(e) => handleLinkChange(index, 'url', e.target.value)}
+                  className="w-full bg-gray-700 rounded px-4 py-2"
+                />
+              </div>
+              
+              {links.length > 1 && (
+                <button
+                  onClick={() => removeLink(index)}
+                  className="absolute -top-2 -right-2 p-1.5 bg-red-500 hover:bg-red-600 rounded-full transition-all opacity-0 group-hover:opacity-100"
+                  title="Remove link"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
         <button
           onClick={handleSubmit}
           disabled={isSubmitting}
@@ -159,6 +219,4 @@ const CreateStory = () => {
       </div>
     </div>
   );
-};
-
-export default CreateStory;
+}

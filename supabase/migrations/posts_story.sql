@@ -6,3 +6,48 @@ CREATE TABLE stories(
     created_at timestamp with time zone DEFAULT now(),
     PRIMARY KEY(id)
 );
+
+-- Run this in your Supabase SQL editor
+ALTER TABLE stories 
+DROP COLUMN IF EXISTS url_link,
+ADD COLUMN IF NOT EXISTS url_links JSONB DEFAULT NULL;
+
+
+
+
+
+
+-- First, create a temporary column to store the new format
+ALTER TABLE stories ADD COLUMN temp_links JSONB;
+
+-- Convert existing url_link values to the new format
+UPDATE stories 
+SET temp_links = jsonb_build_array(
+  jsonb_build_object(
+    'url', url_link,
+    'title', COALESCE(REGEXP_REPLACE(url_link, '^https?://([^/]+).*', '\1'), 'Link')
+  )
+)
+WHERE url_link IS NOT NULL;
+
+-- Rename columns
+ALTER TABLE stories RENAME COLUMN url_link TO old_url_link;
+ALTER TABLE stories RENAME COLUMN temp_links TO url_links;
+
+-- Add validation constraint
+ALTER TABLE stories ADD CONSTRAINT validate_url_links 
+CHECK (
+  url_links IS NULL OR (
+    jsonb_typeof(url_links) = 'array' AND
+    (
+      SELECT bool_and(
+        jsonb_typeof(value -> 'url') = 'string' AND
+        jsonb_typeof(value -> 'title') = 'string'
+      )
+      FROM jsonb_array_elements(url_links)
+    )
+  )
+);
+
+-- After verifying everything works, you can drop the old column
+-- ALTER TABLE stories DROP COLUMN old_url_link;
