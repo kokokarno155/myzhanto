@@ -57,3 +57,39 @@ html, body {
   overscroll-behavior-y: contain;
   overflow-x: hidden; /* Prevent horizontal overflow when dragging bubbles */
 }
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.3s ease-out;
+}
+
+.link-item-enter {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+.link-item-enter-active {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 300ms, transform 300ms;
+}
+
+.link-item-exit {
+  opacity: 1;
+}
+
+.link-item-exit-active {
+  opacity: 0;
+  transform: translateY(-10px);
+  transition: opacity 300ms, transform 300ms;
+}

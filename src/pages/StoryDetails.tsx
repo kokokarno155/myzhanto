@@ -8,6 +8,11 @@ import Footer from '../components/Footer';
 
 // Removed duplicate safeConsoleLog declaration because it's imported from '../utils/maskLog'
 
+interface LinkItem {
+  url: string;
+  title: string;
+}
+
 export default function StoryDetails() {
   const { maskedId } = useParams<{ maskedId: string }>();
   const [story, setStory] = useState<any>(null);
@@ -36,6 +41,23 @@ export default function StoryDetails() {
         <br />
       </React.Fragment>
     ));
+  };
+
+  // Add this helper function to get a friendly website name
+  const getWebsiteName = (url: string) => {
+    try {
+      const hostname = new URL(url).hostname;
+      // Remove common prefixes and suffixes and format nicely
+      const name = hostname
+        .replace(/^www\./, '')
+        .replace(/\.(com|org|net|io|dev|co|id)$/, '')
+        .split('.')
+        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(' ');
+      return name;
+    } catch {
+      return 'Website';
+    }
   };
 
   useEffect(() => {
@@ -225,6 +247,50 @@ export default function StoryDetails() {
     navigate(`/story/${newMaskedId}`);
   };
 
+  // Update the renderLinks function
+  const renderLinks = () => {
+    if (story.url_links && Array.isArray(story.url_links)) {
+      const validLinks = story.url_links.filter((link: LinkItem) => link.url.trim());
+      
+      if (validLinks.length > 0) {
+        return (
+          <div className="mt-6">
+            <h3 className="text-xl font-semibold mb-2">Tautan yang tersedia</h3>
+            <div className="space-y-2">
+              {validLinks.map((link: LinkItem, index: number) => (
+                <a
+                  key={index}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-blue-400 hover:text-blue-300 transition-colors group"
+                >
+                  <span>
+                    {link.title && `${link.title} - `}{getWebsiteName(link.url)}
+                  </span>
+                  <svg 
+                    className="w-4 h-4 transform group-hover:translate-x-0.5 transition-transform" 
+                    viewBox="0 0 24 24" 
+                    fill="none" 
+                    stroke="currentColor"
+                  >
+                    <path 
+                      strokeLinecap="round" 
+                      strokeLinejoin="round" 
+                      strokeWidth={2} 
+                      d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" 
+                    />
+                  </svg>
+                </a>
+              ))}
+            </div>
+          </div>
+        );
+      }
+    }
+    return null;
+  };
+
   if (error) {
     return <p className="text-red-500 text-center mt-20">{error}</p>;
   }
@@ -312,19 +378,8 @@ export default function StoryDetails() {
               </div>
             )}
           </div>
-          {story.url_link && (
-            <>
-              <h3 className="text-xl font-semibold mb-2">Tautan yang tersedia</h3>
-              <a
-                href={story.url_link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-blue-400 hover:underline"
-              >
-                {new URL(story.url_link).hostname}
-              </a>
-            </>
-          )}
+          {/* Add this new links section */}
+          {renderLinks()}
           {story.picture && (
             <div className={`${story.url_link ? "mt-6" : ""} relative`}>
               <h3 className="text-xl font-semibold mb-2">Pictura</h3>

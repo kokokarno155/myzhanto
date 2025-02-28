@@ -14,3 +14,92 @@ ADD COLUMN url_link text;
 ALTER TABLE stories
 DROP COLUMN picture,
 ADD COLUMN picture text;
+
+
+-- Update the stories table to use JSONB for url_links
+ALTER TABLE stories 
+DROP COLUMN IF EXISTS url_link,
+ADD COLUMN url_links JSONB DEFAULT NULL;
+
+-- Add validation to ensure url_links follows the correct structure
+CREATE OR REPLACE FUNCTION validate_url_links()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF NEW.url_links IS NOT NULL THEN
+    IF jsonb_typeof(NEW.url_links) != 'array' THEN
+      RAISE EXCEPTION 'url_links must be a JSON array';
+    END IF;
+    
+    IF NOT (
+      SELECT bool_and(
+        jsonb_typeof(value -> 'url') = 'string' AND
+        jsonb_typeof(value -> 'title') = 'string'
+      )
+      FROM jsonb_array_elements(NEW.url_links)
+    ) THEN
+      RAISE EXCEPTION 'Each element in url_links must have url and title as strings';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER validate_url_links_trigger
+  BEFORE INSERT OR UPDATE ON stories
+  FOR EACH ROW
+  EXECUTE FUNCTION validate_url_links();
+
+ALTER TABLE stories 
+ADD CONSTRAINT valid_url_links_basic 
+CHECK (url_links IS NULL OR jsonb_typeof(url_links) = 'array');
+
+
+
+
+
+
+
+
+
+
+-- Enhanced validation for stories table
+DROP TRIGGER IF EXISTS validate_url_links_trigger ON stories;
+DROP FUNCTION IF EXISTS validate_url_links();
+DROP CONSTRAINT IF EXISTS valid_url_links_basic ON stories;
+
+CREATE OR REPLACE FUNCTION validate_url_links()
+RETURNS TRIGGER AS $$
+BEGIN
+  IF NEW.url_links IS NOT NULL THEN
+    -- Validate array structure
+    IF jsonb_typeof(NEW.url_links) != 'array' THEN
+      RAISE EXCEPTION 'url_links must be a JSON array';
+    END IF;
+    
+    -- Validate each element
+    IF NOT (
+      SELECT bool_and(
+        jsonb_typeof(value -> 'url') = 'string' AND
+        jsonb_typeof(value -> 'title') = 'string' AND
+        (value ->> 'url')::text ~ '^https?://' AND  -- Validate URL format
+        length(value ->> 'title') > 0 AND           -- Title can't be empty
+        length(value ->> 'url') <= 2048             -- URL length limit
+      )
+      FROM jsonb_array_elements(NEW.url_links)
+    ) THEN
+      RAISE EXCEPTION 'Invalid URL links format. Each link must have a valid URL and non-empty title';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER validate_url_links_trigger
+  BEFORE INSERT OR UPDATE ON stories
+  FOR EACH ROW
+  EXECUTE FUNCTION validate_url_links();
+
+-- Basic constraint for NULL check and array type
+ALTER TABLE stories 
+ADD CONSTRAINT valid_url_links_basic 
+CHECK (url_links IS NULL OR jsonb_typeof(url_links) = 'array');
