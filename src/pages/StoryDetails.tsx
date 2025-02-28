@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Edit, Loader } from 'lucide-react'; // Add Loade
 import { safeConsoleLog } from '../utils/maskLog';
 import Footer from '../components/Footer';
 
+
 // Removed duplicate safeConsoleLog declaration because it's imported from '../utils/maskLog'
 
 interface LinkItem {
@@ -381,7 +382,7 @@ export default function StoryDetails() {
           {/* Add this new links section */}
           {renderLinks()}
           {story.picture && (
-            <div className={`${story.url_link ? "mt-6" : ""} relative`}>
+            <div className={`${story.url_link ? "mt-8" : ""} relative mt-8`}>
               <h3 className="text-xl font-semibold mb-2">Pictura</h3>
               {isImageLoading ? (
                 <div className="w-64 h-64 bg-gray-800 rounded-xl flex items-center justify-center">
