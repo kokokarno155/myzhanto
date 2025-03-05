@@ -84,7 +84,7 @@ export default function Profile() {
       <section className="mb-12">
         <div className="relative">
           <img
-            src="https://scontent.cdninstagram.com/v/t51.2885-15/73177685_597617647647901_8519448215825651450_n.jpg?stp=c288.0.864.864a_dst-jpg_e35_s640x640_tt6&_nc_cat=100&ccb=1-7&_nc_sid=18de74&_nc_ohc=9AuaZ0Gc2BUQ7kNvgE9etNd&_nc_oc=Adhn_Dy4u2S00NbNyBaNquPPOQjGw1e9AFrB3apg4Db8vfQBqHKKP-B9Xn5aCCoL4ac&_nc_zt=23&_nc_ht=scontent.cdninstagram.com&oh=00_AYD9DZk7V1txhs0ekzlBW4EsU5tco3QDvkDumKUcvR2f8A&oe=67C8011A"
+            src="https://scontent.cdninstagram.com/v/t51.2885-15/73177685_597617647647901_8519448215825651450_n.jpg?stp=c288.0.864.864a_dst-jpg_e35_s640x640_tt6&_nc_cat=100&ccb=1-7&_nc_sid=18de74&_nc_ohc=1lff1uyARNQQ7kNvgEGfUsF&_nc_oc=AdhSNWbuZsF_efM3un3ZbM4IWjulPEk3oA3whh9g8LCQOjyrLYB4wlOa-5-riH_w0k8&_nc_zt=23&_nc_ht=scontent.cdninstagram.com&oh=00_AYCoD7IsW990F12f6qdXdt9Mc47WewxJZE-oTUdbeNiEwQ&oe=67CE281A"
             alt="Cover"
             className="w-full h-48 object-cover rounded-xl"
           />
