@@ -132,21 +132,21 @@ export default function Profile() {
   const menuItems = [
     {
       icon: <Compass className="text-purple-400" size={24} />,
-      title: "Might Interest You",
+      title: "Might Interest You 🤔",
       description: "Discover what something might interest you",
       path: "/interests",
       bgImage: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1200&auto=format&fit=crop&q=60"
     },
     {
       icon: <BookOpen className="text-blue-400" size={24} />,
-      title: "Storieesss",
+      title: "Storiess",
       description: "A glimpse into my journey and experiences",
       path: "/story",
       bgImage: "https://images.unsplash.com/photo-1518818419601-72c8673f5852?w=1200&auto=format&fit=crop&q=60"
     },
     {
       icon: <Trophy className="text-yellow-400" size={24} />,
-      title: "Challenges",
+      title: "Challenges?",
       description: "Challenge to learn, grow, and have fun",
       path: "/challenges",
       bgImage: "https://images.unsplash.com/photo-1534972195531-d756b9bfa9f2?w=1200&auto=format&fit=crop&q=60"
