@@ -132,7 +132,7 @@ export default function Profile() {
   const menuItems = [
     {
       icon: <Compass className="text-purple-400" size={24} />,
-      title: "Might Interest You 🤔",
+      title: "Might Interest u🤔",
       description: "Discover what something might interest you",
       path: "/interests",
       bgImage: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1200&auto=format&fit=crop&q=60"
