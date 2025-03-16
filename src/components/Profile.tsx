@@ -139,14 +139,14 @@ export default function Profile() {
     },
     {
       icon: <BookOpen className="text-blue-400" size={24} />,
-      title: "Storiess",
+      title: "Stories🍭",
       description: "A glimpse into my journey and experiences",
       path: "/story",
       bgImage: "https://images.unsplash.com/photo-1518818419601-72c8673f5852?w=1200&auto=format&fit=crop&q=60"
     },
     {
       icon: <Trophy className="text-yellow-400" size={24} />,
-      title: "Challenges?",
+      title: "Challenges?🤓",
       description: "Challenge to learn, grow, and have fun",
       path: "/challenges",
       bgImage: "https://images.unsplash.com/photo-1534972195531-d756b9bfa9f2?w=1200&auto=format&fit=crop&q=60"
