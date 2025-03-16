@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Info } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 interface WishFormProps {
@@ -13,34 +13,65 @@ export default function WishForm({ onClose, onWishCreated }: WishFormProps) {
   const [displayType, setDisplayType] = useState<'full' | 'anonymous' | 'censored'>('full');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [notification, setNotification] = useState('');
+
+  const checkDailyWishLimit = async () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const { data: visibleWishes, error: countError } = await supabase
+      .from('wishes')
+      .select('id', { count: 'exact' })
+      .eq('status', 0)
+      .gte('created_at', today.toISOString());
+
+    if (countError) {
+      console.error('Error checking wish limit:', countError);
+      return 0;
+    }
+
+    return visibleWishes?.length || 0;
+  };
 
   const handleSubmit = async () => {
     try {
       if (isSubmitting) return;
       setIsSubmitting(true);
       setError('');
+      setNotification('');
 
-      if (!content.trim()) {
-        setError('Please enter your wish');
+      if (!content.trim() || !authorName.trim()) {
+        setError('Please fill in all fields');
         return;
       }
 
-      if (!authorName.trim()) {
-        setError('Please enter your name');
-        return;
-      }
-
-      // Insert the wish without requiring authentication
-      const { error: insertError } = await supabase.from('wishes').insert({
+      const wishCount = await checkDailyWishLimit();
+      const isLimited = wishCount >= 5;
+      
+      const wishData = {
         content: content.trim(),
         author_name: authorName.trim(),
-        display_name_type: displayType
-      });
+        display_name_type: displayType,
+        status: isLimited ? -1 : 0,
+        scheduled_visibility_date: isLimited ? 
+          new Date(new Date().setHours(24, 0, 0, 0)).toISOString() : 
+          null
+      };
+
+      const { data: newWish, error: insertError } = await supabase
+        .from('wishes')
+        .insert(wishData)
+        .select()
+        .single();
 
       if (insertError) throw insertError;
 
-      onWishCreated();
-      onClose();
+      if (isLimited) {
+        setNotification("Only five wishes can appear per day. This wish will appear tomorrow or after admin approval.");
+      } else {
+        onWishCreated();
+        onClose();
+      }
     } catch (err) {
       setError('Failed to save wish. Please try again.');
       console.error('Error saving wish:', err);
@@ -63,6 +94,15 @@ export default function WishForm({ onClose, onWishCreated }: WishFormProps) {
         </div>
         
         <div className="space-y-6">
+          {notification && (
+            <div className="bg-gradient-to-r from-blue-500/20 to-purple-500/20 border border-blue-500/50 rounded-lg p-4 animate-fadeIn">
+              <div className="flex items-start gap-3">
+                <Info className="text-blue-400 shrink-0 mt-1" size={20} />
+                <p className="text-gray-300 text-sm">{notification}</p>
+              </div>
+            </div>
+          )}
+
           <div className="space-y-4">
             <input
               type="text"
@@ -114,14 +154,33 @@ export default function WishForm({ onClose, onWishCreated }: WishFormProps) {
             <p className="text-red-500 text-sm">{error}</p>
           )}
           
-          <button
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="w-full bg-gradient-to-r from-blue-600 to-purple-600 py-3 rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all flex items-center justify-center gap-2 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Sparkles className="text-yellow-300" />
-            {isSubmitting ? 'Saving...' : 'Share Wish'}
-          </button>
+          <div className="flex gap-4">
+            {notification ? (
+              <>
+                <button
+                  onClick={onClose}
+                  className="flex-1 bg-gray-800 py-3 rounded-lg hover:bg-gray-700 transition-all font-semibold"
+                >
+                  Close
+                </button>
+                <button
+                  onClick={() => setNotification('')}
+                  className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 py-3 rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all font-semibold"
+                >
+                  Make Another Wish
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={handleSubmit}
+                disabled={isSubmitting}
+                className="w-full bg-gradient-to-r from-blue-600 to-purple-600 py-3 rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all flex items-center justify-center gap-2 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Sparkles className="text-yellow-300" />
+                {isSubmitting ? 'Saving...' : 'Share Wish'}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

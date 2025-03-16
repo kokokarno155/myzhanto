@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Twitter, Github, Music, BookOpen, Trophy, Compass, Sparkles, Search } from 'lucide-react';
+import { Twitter, Github, Music, BookOpen, Trophy, Compass, Sparkles, Search, Linkedin, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import WishForm from './WishForm';
 import WishBubble from './WishBubble';
@@ -19,18 +19,59 @@ export default function Profile() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filteredWishes, setFilteredWishes] = useState<Wish[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [showMusicNotice, setShowMusicNotice] = useState(false);
   const navigate = useNavigate();
 
   const fetchWishes = async () => {
-    const { data } = await supabase
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const { data, error } = await supabase
       .from('wishes')
       .select('*')
+      .or(`status.eq.0,and(status.eq.-1,scheduled_visibility_date.lte.${today.toISOString()})`)
       .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching wishes:', error);
+      return;
+    }
+
     if (data) {
       setWishes(data);
       setFilteredWishes(data);
     }
   };
+
+  // Update the automated wish status check
+  useEffect(() => {
+    const updateScheduledWishes = async () => {
+      const now = new Date();
+      
+      // First, get wishes that should be visible now
+      const { data: wishesToUpdate } = await supabase
+        .from('wishes')
+        .select('id')
+        .eq('status', -1)
+        .lte('scheduled_visibility_date', now.toISOString());
+
+      if (wishesToUpdate && wishesToUpdate.length > 0) {
+        // Update status for scheduled wishes
+        const { error } = await supabase
+          .from('wishes')
+          .update({ status: 0, scheduled_visibility_date: null })
+          .in('id', wishesToUpdate.map(w => w.id));
+
+        if (!error) {
+          fetchWishes(); // Refresh wishes after update
+        }
+      }
+    };
+
+    updateScheduledWishes();
+    const interval = setInterval(updateScheduledWishes, 60000); // Check every minute
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     fetchWishes();
@@ -40,11 +81,39 @@ export default function Profile() {
     }
   }, []);
 
+  // Add helper function for secure name searching
+  const getSearchableName = (wish: Wish): string => {
+    switch (wish.display_name_type) {
+      case 'anonymous':
+        return ''; // Anonymous names won't be searchable
+      case 'censored':
+        // Only first letters are searchable
+        return wish.author_name
+          .split(' ')
+          .map(word => word[0])
+          .join(' ');
+      default:
+        return wish.author_name;
+    }
+  };
+
   useEffect(() => {
-    const filtered = wishes.filter(wish => 
-      wish.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      wish.author_name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const filtered = wishes.filter(wish => {
+      const searchTermLower = searchTerm.toLowerCase();
+      const contentMatch = wish.content.toLowerCase().includes(searchTermLower);
+      
+      // Special handling for name search
+      if (wish.display_name_type === 'anonymous') {
+        // Only match content for anonymous wishes
+        return contentMatch;
+      }
+
+      const searchableName = getSearchableName(wish);
+      const nameMatch = searchableName.toLowerCase().includes(searchTermLower);
+
+      return contentMatch || nameMatch;
+    });
+    
     setFilteredWishes(filtered);
   }, [searchTerm, wishes]);
 
@@ -52,6 +121,12 @@ export default function Profile() {
     localStorage.removeItem('admin');
     setIsAdmin(false);
     navigate('/');
+  };
+
+  const handleMusicClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setShowMusicNotice(true);
+    setTimeout(() => setShowMusicNotice(false), 3000); // Hide after 3 seconds
   };
 
   const menuItems = [
@@ -84,7 +159,7 @@ export default function Profile() {
       <section className="mb-12">
         <div className="relative">
           <img
-            src="https://scontent.cdninstagram.com/v/t51.2885-15/73177685_597617647647901_8519448215825651450_n.jpg?stp=c288.0.864.864a_dst-jpg_e35_s640x640_tt6&_nc_cat=100&ccb=1-7&_nc_sid=18de74&_nc_ohc=9AuaZ0Gc2BUQ7kNvgE9etNd&_nc_oc=Adhn_Dy4u2S00NbNyBaNquPPOQjGw1e9AFrB3apg4Db8vfQBqHKKP-B9Xn5aCCoL4ac&_nc_zt=23&_nc_ht=scontent.cdninstagram.com&oh=00_AYD9DZk7V1txhs0ekzlBW4EsU5tco3QDvkDumKUcvR2f8A&oe=67C8011A"
+            src="https://scontent.fcgk43-1.fna.fbcdn.net/v/t39.30808-6/484226844_9326809544069803_3420606101682940855_n.jpg?_nc_cat=100&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeEdXsTKLoN0BSpxTxvSB_Oth6lcZjzihw-HqVxmPOKHD0ipflhs_7TYxpYYjGQ5LE8y9P0gAxrKGKRqoGkVkaBJ&_nc_ohc=YCH_gu4tgkYQ7kNvgGVdOEe&_nc_oc=AdhddYScWnWoQr0cCd5Ho_fE1oyOhkpuhqLnvpRl23uMRZvUIa_uxfqLkuDrPpzjzPU&_nc_zt=23&_nc_ht=scontent.fcgk43-1.fna&_nc_gid=53ht8tII7VUFzelVexiw-g&oh=00_AYETZVaJicxyGbwrhjPDaD5h98KX0tYc-r2InO7TlqCVAQ&oe=67DD1C76"
             alt="Cover"
             className="w-full h-48 object-cover rounded-xl"
           />
@@ -107,18 +182,21 @@ export default function Profile() {
         </p>
         
         <div className="flex justify-center gap-6 mb-12">
-          <a href="#" className="flex items-center gap-2 text-blue-400 hover:text-blue-300 transition-colors">
-            <Twitter size={24} />
-            <span>@zhanto_moyzrano</span>
+          <a href="https://x.com/Zhanto_Moyzrano" className="flex items-center gap-1 text-blue-400 hover:text-blue-300 transition-colors">
+            <X size={24} />
+            <span></span>
           </a>
-          <a href="#" className="flex items-center gap-2 text-gray-400 hover:text-gray-300 transition-colors">
-            <Github size={24} />
-            <span>github/zhanto</span>
+          <a href="https://id.linkedin.com/in/shanto-moyrano-830a5b17a" className="flex items-center gap-2 text-gray-400 hover:text-gray-300 transition-colors">
+            <Linkedin size={24} />
+            <span></span>
           </a>
-          <a href="#" className="flex items-center gap-2 text-green-400 hover:text-green-300 transition-colors">
+          <button
+            onClick={handleMusicClick}
+            className="flex items-center gap-2 text-green-400 hover:text-green-300 transition-colors"
+          >
             <Music size={24} />
-            <span>Spotify</span>
-          </a>
+            <span></span>
+          </button>
         </div>
       </section>
 
@@ -205,6 +283,14 @@ export default function Profile() {
           onClose={() => setShowWishForm(false)}
           onWishCreated={fetchWishes}
         />
+      )}
+
+      {showMusicNotice && (
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 animate-fadeIn">
+          <div className="bg-gradient-to-r from-blue-500/20 to-purple-500/20 border border-blue-500/50 rounded-lg p-4 backdrop-blur-sm">
+            <p className="text-gray-300 text-sm">🎵 Music profile is under maintenance</p>
+          </div>
+        </div>
       )}
     </>
   );

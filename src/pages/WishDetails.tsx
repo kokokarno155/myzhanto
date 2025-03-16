@@ -10,6 +10,8 @@ interface Wish {
   author_name: string;
   display_name_type: 'full' | 'anonymous' | 'censored';
   created_at: string;
+  view_count: number;
+  view_cities: Record<string, number>;
 }
 
 export default function WishDetails() {
@@ -17,23 +19,70 @@ export default function WishDetails() {
   const [wish, setWish] = useState<Wish | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [analytics, setAnalytics] = useState<{ view_count: number; cities: Record<string, number> }>({ 
+    view_count: 0, 
+    cities: {} 
+  });
+  const isAdmin = localStorage.getItem('admin') !== null;
 
   useEffect(() => {
     window.scrollTo(0, 0); // Scroll to top on mount
   }, []);
 
   useEffect(() => {
-    const fetchWish = async () => {
+    const fetchWishAndUpdateAnalytics = async () => {
       try {
-        const id = atob(maskedId!); // Decode the masked ID
-        const { data, error } = await supabase
+        if (!maskedId) {
+          setError('Invalid wish ID');
+          return;
+        }
+
+        const id = atob(maskedId);
+        
+        // Get visitor location
+        let visitorLocation = 'Unknown';
+        try {
+          // Try to get simple IP/location info
+          const response = await fetch('https://ipapi.co/json/');
+          const ipData = await response.json();
+          visitorLocation = ipData.city || 'Unknown';
+        } catch (err) {
+          console.error('Error getting location:', err);
+        }
+
+        // Fetch wish data
+        const { data: wishData, error: fetchError } = await supabase
           .from('wishes')
           .select('*')
           .eq('id', id)
           .single();
 
-        if (error) throw error;
-        setWish(data);
+        if (fetchError) throw fetchError;
+
+        // Update analytics
+        const updatedViewCount = (wishData.view_count || 0) + 1;
+        const currentCities = wishData.view_cities || {};
+        
+        // Update city count
+        currentCities[visitorLocation] = (currentCities[visitorLocation] || 0) + 1;
+
+        // Update database
+        const { error: updateError } = await supabase
+          .from('wishes')
+          .update({
+            view_count: updatedViewCount,
+            view_cities: currentCities
+          })
+          .eq('id', id);
+
+        if (updateError) throw updateError;
+
+        setWish(wishData);
+        setAnalytics({
+          view_count: updatedViewCount,
+          cities: currentCities
+        });
+
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load wish');
       } finally {
@@ -41,13 +90,7 @@ export default function WishDetails() {
       }
     };
 
-    try {
-      atob(maskedId!); // Check if maskedId is a valid base64 string
-      fetchWish();
-    } catch (err) {
-      setError('Invalid link. Please check the URL and try again.');
-      setLoading(false);
-    }
+    fetchWishAndUpdateAnalytics();
   }, [maskedId]);
 
   const formatCensoredName = (name: string) => {
@@ -161,12 +204,32 @@ export default function WishDetails() {
                 {new Date(wish.created_at).toLocaleDateString('en-US', {
                   year: 'numeric',
                   month: 'long',
-                  day: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit'
+                  day: 'numeric'
                 })}
               </p>
             </div>
+
+            {/* Analytics section - Only visible to admin */}
+            {isAdmin && (
+              <div className="mt-6 p-4 bg-gray-800/50 rounded-lg">
+                <h3 className="text-lg font-semibold mb-2">Analytics</h3>
+                <p className="text-gray-300">Views: {analytics.view_count}</p>
+                {Object.keys(analytics.cities).length > 0 && (
+                  <div className="mt-2">
+                    <p className="text-gray-400 mb-1">Cities:</p>
+                    <div className="space-y-1">
+                      {Object.entries(analytics.cities)
+                        .sort(([,a], [,b]) => b - a) // Sort by count in descending order
+                        .map(([city, count]) => (
+                          <p key={city} className="text-gray-300 text-sm">
+                            {city}: {count}
+                          </p>
+                        ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
