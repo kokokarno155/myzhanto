@@ -14,37 +14,31 @@ export default function Story() {
   const [isSearching, setIsSearching] = useState(false);
   const location = useLocation();
   
-  // Modify the page initialization logic
+  // Update the page initialization logic
   const initialPage = React.useMemo(() => {
     const params = new URLSearchParams(location.search);
-    const savedPage = localStorage.getItem('lastStoryPage');
-    // Only use saved page if coming from StoryDetails
+    const pageFromUrl = params.get('page');
+    const savedPage = sessionStorage.getItem('lastStoryPage');
+    
     if (document.referrer.includes('/story/') && savedPage) {
       return parseInt(savedPage);
     }
-    return 1;
+    return pageFromUrl ? parseInt(pageFromUrl) : 1;
   }, [location.search]);
 
   const [currentPage, setCurrentPage] = useState(initialPage);
   const [totalPages, setTotalPages] = useState(1);
   const navigate = useNavigate();
 
-  // Split the URL update and localStorage update into separate effects
+  // Update page persistence logic
   useEffect(() => {
-    if (location.pathname === '/story') {
-      localStorage.setItem('lastStoryPage', currentPage.toString());
-    }
-  }, [currentPage, location.pathname]);
-
-  useEffect(() => {
-    if (location.pathname === '/story') {
+    if (currentPage > 0) {
+      sessionStorage.setItem('lastStoryPage', currentPage.toString());
       const searchParams = new URLSearchParams(location.search);
-      if (searchParams.get('page') !== currentPage.toString()) {
-        searchParams.set('page', currentPage.toString());
-        navigate(`?${searchParams.toString()}`, { replace: true });
-      }
+      searchParams.set('page', currentPage.toString());
+      navigate(`?${searchParams.toString()}`, { replace: true });
     }
-  }, [currentPage, location.pathname, location.search, navigate]);
+  }, [currentPage, navigate, location.search]);
 
   useEffect(() => {
     const admin = localStorage.getItem('admin');
@@ -115,33 +109,41 @@ export default function Story() {
     setCurrentPage(1); // Reset to first page when searching
   };
 
+  // Enhanced getPageNumbers function
   const getPageNumbers = () => {
     const pageNumbers = [];
-    const maxVisiblePages = 5;
+    const maxVisiblePages = 3;
     
-    if (totalPages <= maxVisiblePages) {
-      // Show all pages if total is small
-      for (let i = 1; i <= totalPages; i++) {
-        pageNumbers.push(i);
-      }
-    } else {
-      // Always show first page
-      pageNumbers.push(1);
-      
-      if (currentPage > 3) {
-        pageNumbers.push('...');
-      }
-      
-      // Show pages around current page
-      for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
-        pageNumbers.push(i);
-      }
-      
-      if (currentPage < totalPages - 2) {
-        pageNumbers.push('...');
-      }
-      
-      // Always show last page
+    // Always add first page
+    pageNumbers.push(1);
+    
+    if (currentPage > 3) {
+      pageNumbers.push('...');
+    }
+    
+    // Calculate range around current page
+    let start = Math.max(2, currentPage - 1);
+    let end = Math.min(totalPages - 1, currentPage + 1);
+    
+    // Adjust range for edge cases
+    if (currentPage <= 3) {
+      end = Math.min(totalPages - 1, maxVisiblePages + 1);
+    }
+    if (currentPage >= totalPages - 2) {
+      start = Math.max(2, totalPages - maxVisiblePages);
+    }
+    
+    // Add page numbers around current page
+    for (let i = start; i <= end; i++) {
+      pageNumbers.push(i);
+    }
+    
+    if (currentPage < totalPages - 2) {
+      pageNumbers.push('...');
+    }
+    
+    // Always add last page if there's more than one page
+    if (totalPages > 1) {
       pageNumbers.push(totalPages);
     }
     
@@ -222,25 +224,42 @@ export default function Story() {
         ))}
       </div>
 
-      <div className="flex justify-center items-center gap-2 mt-8">
+      <div className="flex justify-center items-center gap-2 mt-8 mb-8">
+        <button
+          onClick={handlePreviousPage}
+          disabled={currentPage <= 1 || isLoading}
+          className="px-3 py-2 rounded text-gray-400 hover:text-white hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <ChevronLeft size={20} />
+        </button>
+
         {getPageNumbers().map((pageNum, index) => (
-          pageNum === '...' ? (
-            <span key={`ellipsis-${index}`} className="text-gray-400">...</span>
-          ) : (
-            <button
-              key={pageNum}
-              onClick={() => setCurrentPage(Number(pageNum))}
-              disabled={isLoading || pageNum === currentPage}
-              className={`px-4 py-2 rounded ${
-                pageNum === currentPage
-                  ? 'bg-blue-600 text-white'
-                  : 'text-gray-400 hover:text-white hover:bg-gray-800'
-              } transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}
-            >
-              {pageNum}
-            </button>
-          )
+          <React.Fragment key={index}>
+            {pageNum === '...' ? (
+              <span className="px-3 py-2 text-gray-400">...</span>
+            ) : (
+              <button
+                onClick={() => setCurrentPage(Number(pageNum))}
+                disabled={isLoading || pageNum === currentPage}
+                className={`px-4 py-2 rounded ${
+                  pageNum === currentPage
+                    ? 'bg-blue-600 text-white'
+                    : 'text-gray-400 hover:text-white hover:bg-gray-800'
+                } transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-w-[40px]`}
+              >
+                {pageNum}
+              </button>
+            )}
+          </React.Fragment>
         ))}
+
+        <button
+          onClick={handleNextPage}
+          disabled={currentPage >= totalPages || isLoading}
+          className="px-3 py-2 rounded text-gray-400 hover:text-white hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <ChevronRight size={20} />
+        </button>
       </div>
       <Footer />
     </div>
