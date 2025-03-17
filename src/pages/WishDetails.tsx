@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Sparkles, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Footer from '../components/Footer';
+import { getJakartaISOString } from '../utils/dateUtils';
 
 interface Wish {
   id: string;
@@ -39,10 +40,9 @@ export default function WishDetails() {
 
         const id = atob(maskedId);
         
-        // Get visitor location
+        // Get visitor location and wish data
         let visitorLocation = 'Unknown';
         try {
-          // Try to get simple IP/location info
           const response = await fetch('https://ipapi.co/json/');
           const ipData = await response.json();
           visitorLocation = ipData.city || 'Unknown';
@@ -59,19 +59,18 @@ export default function WishDetails() {
 
         if (fetchError) throw fetchError;
 
-        // Update analytics
+        // Single analytics update
         const updatedViewCount = (wishData.view_count || 0) + 1;
         const currentCities = wishData.view_cities || {};
-        
-        // Update city count
         currentCities[visitorLocation] = (currentCities[visitorLocation] || 0) + 1;
 
-        // Update database
+        // Single database update
         const { error: updateError } = await supabase
           .from('wishes')
           .update({
             view_count: updatedViewCount,
-            view_cities: currentCities
+            view_cities: currentCities,
+            lastupdatetime: getJakartaISOString()
           })
           .eq('id', id);
 
