@@ -5,7 +5,7 @@ import { SUPABASE_BUCKET_NAME } from '../config/supabase.config';
 import { ArrowLeft, ArrowRight, Edit, Loader } from 'lucide-react'; // Add Loader import
 import { safeConsoleLog } from '../utils/maskLog';
 import Footer from '../components/Footer';
-
+import { getJakartaISOString } from '../utils/dateUtils'; // Add getJakartaISOString import
 
 // Removed duplicate safeConsoleLog declaration because it's imported from '../utils/maskLog'
 
@@ -59,6 +59,18 @@ export default function StoryDetails() {
     } catch {
       return 'Website';
     }
+  };
+
+  const updateAnalyticsAndTimestamp = async (storyId: string, updates: any) => {
+    const { error } = await supabase
+      .from('stories')
+      .update({
+        ...updates,
+        lastupdatetime: getJakartaISOString()
+      })
+      .eq('id', storyId);
+
+    if (error) console.error('Error updating analytics:', error);
   };
 
   useEffect(() => {
@@ -134,13 +146,14 @@ export default function StoryDetails() {
         .select('*')
         .eq('id', decodedId)
         .single();
+
       if (fetchError || !data) {
         setError('Failed to fetch story');
         return;
       }
       setStory(data);
 
-      // Always update view_count and view_cities on every access.
+      // Single analytics update
       let city = '';
       try {
         const response = await fetch('https://ipapi.co/json/');
@@ -149,27 +162,24 @@ export default function StoryDetails() {
       } catch (e) {
         console.error('IP lookup error:', e);
       }
+
       const updatedViewCount = (data.view_count || 0) + 1;
-      let currentCities: Record<string, number> = data.view_cities || {};
+      let currentCities = data.view_cities || {};
       if (city) {
         currentCities[city] = (currentCities[city] || 0) + 1;
       }
-      const updatePayload: any = {
-        view_count: updatedViewCount,
-        view_cities: currentCities,
-      };
 
-      const { error: updateError } = await supabase
-        .from('stories')
-        .update(updatePayload)
-        .eq('id', decodedId);
-      if (updateError) {
-        console.error('Analytics update error:', updateError);
-      }
-      
-      // Only update local analytics state (for display) if an admin is logged in.
+      // Single database update with all changes
+      await updateAnalyticsAndTimestamp(decodedId, {
+        view_count: updatedViewCount,
+        view_cities: currentCities
+      });
+
       if (localStorage.getItem('admin')) {
-        setAnalytics({ view_count: updatedViewCount, cities: currentCities });
+        setAnalytics({ 
+          view_count: updatedViewCount, 
+          cities: currentCities 
+        });
       }
     };
 
@@ -208,7 +218,8 @@ export default function StoryDetails() {
         .update({
           title: editedTitle,
           content: editedContent,
-          made_on: editedMadeOn || null
+          made_on: editedMadeOn || null,
+          lastupdatetime: new Date().toISOString()
         })
         .eq('id', id);
 
