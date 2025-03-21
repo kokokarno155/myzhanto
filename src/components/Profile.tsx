@@ -159,7 +159,7 @@ export default function Profile() {
       <section className="mb-12">
         <div className="relative">
           <img
-            src="https://scontent.fcgk43-1.fna.fbcdn.net/v/t39.30808-6/484226844_9326809544069803_3420606101682940855_n.jpg?_nc_cat=100&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeEdXsTKLoN0BSpxTxvSB_Oth6lcZjzihw-HqVxmPOKHD0ipflhs_7TYxpYYjGQ5LE8y9P0gAxrKGKRqoGkVkaBJ&_nc_ohc=YCH_gu4tgkYQ7kNvgGVdOEe&_nc_oc=AdhddYScWnWoQr0cCd5Ho_fE1oyOhkpuhqLnvpRl23uMRZvUIa_uxfqLkuDrPpzjzPU&_nc_zt=23&_nc_ht=scontent.fcgk43-1.fna&_nc_gid=53ht8tII7VUFzelVexiw-g&oh=00_AYETZVaJicxyGbwrhjPDaD5h98KX0tYc-r2InO7TlqCVAQ&oe=67DD1C76"
+            src="https://scontent.fcgk43-1.fna.fbcdn.net/v/t39.30808-6/484226844_9326809544069803_3420606101682940855_n.jpg?_nc_cat=100&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeEdXsTKLoN0BSpxTxvSB_Oth6lcZjzihw-HqVxmPOKHD0ipflhs_7TYxpYYjGQ5LE8y9P0gAxrKGKRqoGkVkaBJ&_nc_ohc=FrwAx74tEtQQ7kNvgEFulbV&_nc_oc=AdmdM3nM7EwiZSzU7Bv6ASyDBFeZLgHjIgc0rE-G_UUmTQNWnDkty9pJdP0IeO9wurE&_nc_zt=23&_nc_ht=scontent.fcgk43-1.fna&_nc_gid=YK-L7eWnzhUTYDcSap0t8w&oh=00_AYG2HwIli9kRorARBhlsz5moOnIXFOhGgGVGtgYO43lBpw&oe=67E34376"
             alt="Cover"
             className="w-full h-48 object-cover rounded-xl"
           />
@@ -176,7 +176,7 @@ export default function Profile() {
       {/* Bio Section */}
       <section className="mt-20 mb-12 text-center">
         <h2 className="text-3xl font-bold mb-4">Shanto Moyrano</h2>
-        <p className="text-xl text-gray-400 mb-6">Business Analayst | AI Enthusiast</p>
+        <p className="text-xl text-gray-400 mb-6">Business Analyst | AI Enthusiast</p>
         <p className="text-gray-300 max-w-2xl mx-auto mb-8">
           Passionate to do something.
         </p>
