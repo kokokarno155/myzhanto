@@ -159,7 +159,7 @@ export default function Profile() {
       <section className="mb-12">
         <div className="relative">
           <img
-            src="https://scontent.fcgk43-1.fna.fbcdn.net/v/t39.30808-6/484226844_9326809544069803_3420606101682940855_n.jpg?_nc_cat=100&ccb=1-7&_nc_sid=127cfc&_nc_eui2=AeEdXsTKLoN0BSpxTxvSB_Oth6lcZjzihw-HqVxmPOKHD0ipflhs_7TYxpYYjGQ5LE8y9P0gAxrKGKRqoGkVkaBJ&_nc_ohc=FrwAx74tEtQQ7kNvgEFulbV&_nc_oc=AdmdM3nM7EwiZSzU7Bv6ASyDBFeZLgHjIgc0rE-G_UUmTQNWnDkty9pJdP0IeO9wurE&_nc_zt=23&_nc_ht=scontent.fcgk43-1.fna&_nc_gid=YK-L7eWnzhUTYDcSap0t8w&oh=00_AYG2HwIli9kRorARBhlsz5moOnIXFOhGgGVGtgYO43lBpw&oe=67E34376"
+            src="https://images.unsplash.com/photo-1534695372029-851603947dd5?q=80&w=2136&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
             alt="Cover"
             className="w-full h-48 object-cover rounded-xl"
           />
