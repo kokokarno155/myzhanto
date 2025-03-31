@@ -165,7 +165,7 @@ export default function Profile() {
           />
           <div className="absolute left-1/2 -translate-x-1/2 -bottom-16">
             <img
-              src="https://scontent.fkno9-3.fna.fbcdn.net/v/t1.6435-9/58373586_2132812703469559_8783387778801991680_n.jpg?_nc_cat=109&ccb=1-7&_nc_sid=6ee11a&_nc_eui2=AeEe6f-VXeL_WdiKLTC_gRwY8dBxxCHv0Xvx0HHEIe_RezoS40luqaGEQpe7icEexV-Bd-5CdxWvNgIu-K_XZ93C&_nc_ohc=laWi0D8NsksQ7kNvgGksx29&_nc_oc=AdgRXaSc4lr19RtJpeSagM_Kj0LcktNwycDcfEGBdUmIHJLKqFEJwHtNWaQIMwvb3MY&_nc_zt=23&_nc_ht=scontent.fkno9-3.fna&_nc_gid=A3RiHf-aE0xYtgfm23QgFtZ&oh=00_AYBO8HIWyhJ7nXpINzfTZO6MwXWPRypB7iL96PX5nTud7w&oe=67E98618"
+              src="https://scontent.fcgk4-2.fna.fbcdn.net/v/t1.6435-9/58373586_2132812703469559_8783387778801991680_n.jpg?_nc_cat=109&ccb=1-7&_nc_sid=6ee11a&_nc_eui2=AeEe6f-VXeL_WdiKLTC_gRwY8dBxxCHv0Xvx0HHEIe_RezoS40luqaGEQpe7icEexV-Bd-5CdxWvNgIu-K_XZ93C&_nc_ohc=RtKG1HxHugQQ7kNvgE6CH-Q&_nc_oc=Adk_gj68v_DP4qM0DYVOrmmUxCzAwkTva8ihSWq592ZH5RuxRl3arKwhA74sFv2FAoY&_nc_zt=23&_nc_ht=scontent.fcgk4-2.fna&_nc_gid=Sx1IQrRWe2IcbPDzCDssJg&oh=00_AYHbUABya6QVKDghUJ_bAwCbP3lO393Eowi7FxZM2Qqsvw&oe=6811BBD8"
               alt="Profile"
               className="w-32 h-32 rounded-full border-4 border-black"
             />
