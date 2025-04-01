@@ -163,8 +163,6 @@ export default function Profile() {
             alt="Cover"
             className="w-full h-48 object-cover rounded-xl"
           />
-
-          
           <div className="absolute left-1/2 -translate-x-1/2 -bottom-16">
             <img
               src="/photo_profile.jpg"
