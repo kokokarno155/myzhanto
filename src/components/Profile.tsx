@@ -159,13 +159,15 @@ export default function Profile() {
       <section className="mb-12">
         <div className="relative">
           <img
-            src="https://images.unsplash.com/photo-1534695372029-851603947dd5?q=80&w=2136&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+            src="/header2.avif"
             alt="Cover"
             className="w-full h-48 object-cover rounded-xl"
           />
+
+          
           <div className="absolute left-1/2 -translate-x-1/2 -bottom-16">
             <img
-              src="https://scontent.fcgk4-2.fna.fbcdn.net/v/t1.6435-9/58373586_2132812703469559_8783387778801991680_n.jpg?_nc_cat=109&ccb=1-7&_nc_sid=6ee11a&_nc_eui2=AeEe6f-VXeL_WdiKLTC_gRwY8dBxxCHv0Xvx0HHEIe_RezoS40luqaGEQpe7icEexV-Bd-5CdxWvNgIu-K_XZ93C&_nc_ohc=RtKG1HxHugQQ7kNvgE6CH-Q&_nc_oc=Adk_gj68v_DP4qM0DYVOrmmUxCzAwkTva8ihSWq592ZH5RuxRl3arKwhA74sFv2FAoY&_nc_zt=23&_nc_ht=scontent.fcgk4-2.fna&_nc_gid=Sx1IQrRWe2IcbPDzCDssJg&oh=00_AYHbUABya6QVKDghUJ_bAwCbP3lO393Eowi7FxZM2Qqsvw&oe=6811BBD8"
+              src="/photo_profile.jpg"
               alt="Profile"
               className="w-32 h-32 rounded-full border-4 border-black"
             />
