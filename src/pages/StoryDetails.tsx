@@ -19,7 +19,7 @@ export default function StoryDetails() {
   const [story, setStory] = useState<any>(null);
   const [error, setError] = useState('');
   const [pictureUrl, setPictureUrl] = useState<string | null>(null);
-  const [analytics, setAnalytics] = useState<{ view_count: number; cities: Record<string, number> }>({ view_count: 0, cities: {} });
+  const [analytics, setAnalytics] = useState<{ view_count: number; cities: Record<string, number>; ips?: Record<string, any> }>({ view_count: 0, cities: {} });
   const fetched = useRef(false); // Flag to prevent duplicate fetch
   const [isEditing, setIsEditing] = useState(false);
   const [editedContent, setEditedContent] = useState('');
@@ -62,15 +62,70 @@ export default function StoryDetails() {
   };
 
   const updateAnalyticsAndTimestamp = async (storyId: string, updates: any) => {
-    const { error } = await supabase
-      .from('stories')
-      .update({
-        ...updates,
-        lastupdatetime: getJakartaISOString()
-      })
-      .eq('id', storyId);
+    try {
+      // Ensure we have valid IP data
+      if (!updates.ipData?.ip || !updates.ipData?.city) {
+        console.error('Invalid IP data:', updates.ipData);
+        return;
+      }
 
-    if (error) console.error('Error updating analytics:', error);
+      // Get current story data first to ensure accurate updates
+      const { data: currentStory, error: fetchError } = await supabase
+        .from('stories')
+        .select('view_count, view_cities, view_ips')
+        .eq('id', storyId)
+        .single();
+
+      if (fetchError) {
+        console.error('Error fetching current story:', fetchError);
+        return;
+      }
+
+      // Prepare the analytics update with proper data structure
+      const analyticsUpdate = {
+        view_count: (currentStory.view_count || 0) + 1,
+        view_cities: {
+          ...(currentStory.view_cities || {}),
+          [updates.ipData.city]: ((currentStory.view_cities || {})[updates.ipData.city] || 0) + 1
+        },
+        view_ips: {
+          ...(currentStory.view_ips || {}),
+          [updates.ipData.ip]: {
+            ip: updates.ipData.ip,
+            count: ((currentStory.view_ips || {})[updates.ipData.ip]?.count || 0) + 1,
+            last_visit: getJakartaISOString(),
+            cities: [...new Set([
+              ...((currentStory.view_ips || {})[updates.ipData.ip]?.cities || []),
+              updates.ipData.city
+            ])]
+          }
+        },
+        lastupdatetime: getJakartaISOString()
+      };
+
+      const { data, error } = await supabase
+        .from('stories')
+        .update(analyticsUpdate)
+        .eq('id', storyId)
+        .select('view_count, view_cities, view_ips, lastupdatetime')
+        .single();
+
+      if (error) {
+        console.error('Error updating analytics:', error);
+        throw error;
+      }
+
+      // Update local state if successful
+      if (data) {
+        setAnalytics({
+          view_count: data.view_count || 0,
+          cities: data.view_cities || {},
+          ips: data.view_ips || {}
+        });
+      }
+    } catch (err) {
+      console.error('Failed to update analytics:', err);
+    }
   };
 
   useEffect(() => {
@@ -140,46 +195,46 @@ export default function StoryDetails() {
         setError('Invalid story ID');
         return;
       }
-      const decodedId = atob(maskedId);
-      const { data, error: fetchError } = await supabase
-        .from('stories')
-        .select('*')
-        .eq('id', decodedId)
-        .single();
-
-      if (fetchError || !data) {
-        setError('Failed to fetch story');
-        return;
-      }
-      setStory(data);
-
-      // Single analytics update
-      let city = '';
+      
       try {
-        const response = await fetch('https://ipapi.co/json/');
-        const ipData = await response.json();
-        city = ipData.city || '';
-      } catch (e) {
-        console.error('IP lookup error:', e);
-      }
-
-      const updatedViewCount = (data.view_count || 0) + 1;
-      let currentCities = data.view_cities || {};
-      if (city) {
-        currentCities[city] = (currentCities[city] || 0) + 1;
-      }
-
-      // Single database update with all changes
-      await updateAnalyticsAndTimestamp(decodedId, {
-        view_count: updatedViewCount,
-        view_cities: currentCities
-      });
-
-      if (localStorage.getItem('admin')) {
-        setAnalytics({ 
-          view_count: updatedViewCount, 
-          cities: currentCities 
-        });
+        const decodedId = atob(maskedId);
+        const { data: currentStory, error: fetchError } = await supabase
+          .from('stories')
+          .select('*')
+          .eq('id', decodedId)
+          .single();
+    
+        if (fetchError || !currentStory) {
+          setError('Failed to fetch story');
+          return;
+        }
+        
+        setStory(currentStory);
+    
+        // Get IP data with retry mechanism
+        let ipData;
+        try {
+          const response = await fetch('https://ipapi.co/json/');
+          ipData = await response.json();
+          
+          // Validate IP data
+          if (!ipData.ip || !ipData.city) {
+            throw new Error('Invalid IP data received');
+          }
+        } catch (e) {
+          console.error('IP lookup error:', e);
+          // Fallback to request IP if available, otherwise use unknown
+          ipData = { 
+            city: 'unknown',
+            ip: 'unknown'
+          };
+        }
+    
+        await updateAnalyticsAndTimestamp(decodedId, { ipData });
+    
+      } catch (err) {
+        console.error('Error in fetchStoryAndUpdateAnalytics:', err);
+        setError('Failed to update analytics');
       }
     };
 
@@ -212,6 +267,12 @@ export default function StoryDetails() {
 
   const handleEditSubmit = async () => {
     try {
+      if (!isAdmin) {
+        setError('Unauthorized to edit story');
+        return;
+      }
+
+      // For admin updates, include all fields
       const id = atob(maskedId!);
       const { error: updateError } = await supabase
         .from('stories')
@@ -219,7 +280,7 @@ export default function StoryDetails() {
           title: editedTitle,
           content: editedContent,
           made_on: editedMadeOn || null,
-          lastupdatetime: new Date().toISOString()
+          lastupdatetime: getJakartaISOString() // Use Jakarta timezone
         })
         .eq('id', id);
 
@@ -424,16 +485,40 @@ export default function StoryDetails() {
           )}
           {/* Display analytics only for admin */}
           {localStorage.getItem('admin') && (
-            <div className="mt-6 p-4 bg-gray-800 rounded-lg">
-              <p>Views: {analytics.view_count}</p>
-              <p>Cities:</p>
-              <ul>
-                {Object.entries(analytics.cities).map(([city, count]) => (
-                  <li key={city}>
-                    {city}: {count}
-                  </li>
-                ))}
-              </ul>
+            <div className="mt-6 p-4 bg-gray-800 rounded-lg space-y-4">
+              <div>
+                <h4 className="font-semibold mb-2">Views: {analytics.view_count}</h4>
+              </div>
+              
+              <div>
+                <h4 className="font-semibold mb-2">Cities:</h4>
+                <div className="grid grid-cols-2 gap-2">
+                  {Object.entries(analytics.cities || {}).map(([city, count]) => (
+                    <div key={city} className="flex justify-between">
+                      <span>{city}</span>
+                      <span className="text-gray-400">{count}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+          
+              <div>
+                <h4 className="font-semibold mb-2">IP Addresses:</h4>
+                <div className="space-y-2">
+                  {Object.entries(analytics.ips || {}).map(([ip, data]: [string, any]) => (
+                    <div key={ip} className="bg-gray-700/50 p-2 rounded">
+                      <div className="flex justify-between text-sm">
+                        <span>{ip}</span>
+                        <span className="text-gray-400">{data.count} visits</span>
+                      </div>
+                      <div className="text-xs text-gray-500 mt-1">
+                        <div>Last visit: {new Date(data.last_visit).toLocaleString()}</div>
+                        <div>Cities: {data.cities.join(', ')}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
         </div>

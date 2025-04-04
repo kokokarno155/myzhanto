@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { Eye, EyeOff } from 'lucide-react';
+import { authenticateAdmin } from '../utils/auth';
 
 export default function AdminLogin() {
   const [username, setUsername] = useState('');
@@ -19,47 +20,34 @@ export default function AdminLogin() {
 
   const handleLogin = async () => {
     try {
-      const { data, error } = await supabase
-        .from('admins')
-        .select('*')
-        .eq('username', username)
-        .eq('password', password)
-        .single();
+      setError(''); // Clear previous errors
+      
+      if (!username || !password) {
+        setError('Please enter both username and password');
+        return;
+      }
 
-      if (error || !data) {
+      console.log('Attempting login...'); // Debug log
+      const adminData = await authenticateAdmin(username, password);
+
+      if (!adminData) {
         setError('Invalid username or password');
         return;
       }
 
-      // Set session as active in the database
-      const { error: updateError } = await supabase
-        .from('admins')
-        .update({ session_active: true })
-        .eq('id', data.id);
-
-      if (updateError) {
-        setError('Failed to update session. Please try again.');
-        console.error('Error updating session:', updateError);
-        console.log('Update request:', { session_active: true, id: data.id });
-        return;
-      }
-
-      // Store admin session (this is a simple example, consider using more secure methods)
-      localStorage.setItem('admin', JSON.stringify(data));
+      // Store admin session
+      localStorage.setItem('admin', JSON.stringify(adminData));
       navigate('/');
+
     } catch (err) {
-      if ((err as any).status === 401) {
-        setError('Unauthorized. Please check your credentials.');
-      } else {
-        setError('Failed to login. Please try again.');
-      }
-      console.error('Error logging in:', err);
+      console.error('Login error:', err);
+      setError('Failed to login. Please try again.');
     }
   };
 
   return (
     <div className="max-w-md mx-auto mt-20">
-      <h2 className="text-3xl font-bold mb-6 text-center">Admin Login</h2>
+      <h2 className="text-3xl font-bold mb-6 text-center">Login</h2>
       {error && <p className="text-red-500 mb-4">{error}</p>}
       <div className="space-y-4">
         <input
