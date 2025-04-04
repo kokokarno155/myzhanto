@@ -13,6 +13,13 @@ interface Wish {
   created_at: string;
   view_count: number;
   view_cities: Record<string, number>;
+  view_ips?: Record<string, any>;
+}
+
+interface WishAnalytics {
+  view_count: number;
+  cities: Record<string, number>;
+  ips?: Record<string, any>;
 }
 
 export default function WishDetails() {
@@ -39,50 +46,75 @@ export default function WishDetails() {
         }
 
         const id = atob(maskedId);
-        
-        // Get visitor location and wish data
-        let visitorLocation = 'Unknown';
-        try {
-          const response = await fetch('https://ipapi.co/json/');
-          const ipData = await response.json();
-          visitorLocation = ipData.city || 'Unknown';
-        } catch (err) {
-          console.error('Error getting location:', err);
-        }
 
-        // Fetch wish data
-        const { data: wishData, error: fetchError } = await supabase
+        // Get current wish data first
+        const { data: currentWish, error: fetchError } = await supabase
           .from('wishes')
           .select('*')
           .eq('id', id)
           .single();
 
-        if (fetchError) throw fetchError;
+        if (fetchError) {
+          throw fetchError;
+        }
 
-        // Single analytics update
-        const updatedViewCount = (wishData.view_count || 0) + 1;
-        const currentCities = wishData.view_cities || {};
-        currentCities[visitorLocation] = (currentCities[visitorLocation] || 0) + 1;
+        // Get IP data
+        let ipData;
+        try {
+          const response = await fetch('https://ipapi.co/json/');
+          ipData = await response.json();
+          
+          if (!ipData.ip || !ipData.city) {
+            throw new Error('Invalid IP data');
+          }
+        } catch (e) {
+          console.error('IP lookup error:', e);
+          ipData = { 
+            city: 'unknown', 
+            ip: 'unknown' 
+          };
+        }
 
-        // Single database update
-        const { error: updateError } = await supabase
+        // Prepare and send analytics update in a single operation
+        const analyticsUpdate = {
+          view_count: (currentWish.view_count || 0) + 1,
+          view_cities: {
+            ...(currentWish.view_cities || {}),
+            [ipData.city]: ((currentWish.view_cities || {})[ipData.city] || 0) + 1
+          },
+          view_ips: {
+            ...(currentWish.view_ips || {}),
+            [ipData.ip]: {
+              ip: ipData.ip,
+              count: ((currentWish.view_ips || {})[ipData.ip]?.count || 0) + 1,
+              last_visit: getJakartaISOString(),
+              cities: [...new Set([
+                ...((currentWish.view_ips || {})[ipData.ip]?.cities || []),
+                ipData.city
+              ])]
+            }
+          },
+          lastupdatetime: getJakartaISOString()
+        };
+
+        // Update wish with new analytics in a single call
+        const { data: updatedWish, error: updateError } = await supabase
           .from('wishes')
-          .update({
-            view_count: updatedViewCount,
-            view_cities: currentCities,
-            lastupdatetime: getJakartaISOString()
-          })
-          .eq('id', id);
+          .update(analyticsUpdate)
+          .eq('id', id)
+          .select()
+          .single();
 
         if (updateError) throw updateError;
 
-        setWish(wishData);
+        // Update all state at once
+        setWish(updatedWish);
         setAnalytics({
-          view_count: updatedViewCount,
-          cities: currentCities
+          view_count: updatedWish.view_count || 0,
+          cities: updatedWish.view_cities || {}
         });
-
       } catch (err) {
+        console.error('Error:', err);
         setError(err instanceof Error ? err.message : 'Failed to load wish');
       } finally {
         setLoading(false);
@@ -90,7 +122,7 @@ export default function WishDetails() {
     };
 
     fetchWishAndUpdateAnalytics();
-  }, [maskedId]);
+  }, [maskedId]); // Only run once when maskedId changes
 
   const formatCensoredName = (name: string) => {
     return name.split(' ').map(word => `${word[0]}.`).join(' ');
@@ -227,6 +259,23 @@ export default function WishDetails() {
                     </div>
                   </div>
                 )}
+                <div>
+                  <h4 className="font-semibold mb-2">IP Addresses:</h4>
+                  <div className="space-y-2">
+                    {Object.entries(wish.view_ips || {}).map(([ip, data]: [string, any]) => (
+                      <div key={ip} className="bg-gray-700/50 p-2 rounded">
+                        <div className="flex justify-between text-sm">
+                          <span>{ip}</span>
+                          <span className="text-gray-400">{data.count} visits</span>
+                        </div>
+                        <div className="text-xs text-gray-500 mt-1">
+                          <div>Last visit: {new Date(data.last_visit).toLocaleString()}</div>
+                          <div>Cities: {data.cities?.join(', ')}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
           </div>
