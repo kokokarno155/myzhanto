@@ -20,10 +20,11 @@ declare global {
 }
 
 function App() {
-  // Get initial state if available (SSR)
-  const initialState = typeof window !== 'undefined' ? window.__INITIAL_STATE__ : {};
+  const initialState = typeof window !== 'undefined' 
+    ? window.__INITIAL_STATE__ || { isAdmin: false, profile: null }
+    : { isAdmin: false, profile: null };
 
-  const [isAdmin, setIsAdmin] = React.useState(false);
+  const [isAdmin, setIsAdmin] = React.useState(initialState.isAdmin);
 
   React.useEffect(() => {
     const admin = localStorage.getItem('admin');
