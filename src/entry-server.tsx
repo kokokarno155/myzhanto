@@ -2,17 +2,15 @@ import express from 'express';
 import compression from 'compression';
 import serveStatic from 'serve-static';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom/server';
 import App from './App';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const port = process.env.PORT || 3000;
 
 app.use(compression());
-app.use(serveStatic(path.join(__dirname, '../../client')));
+app.use(serveStatic('dist/client'));
 
 // Handle SSR requests
 app.get('*', (req, res) => {
