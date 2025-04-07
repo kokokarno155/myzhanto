@@ -1,5 +1,5 @@
 [build]
-  command = "npm run build"
+  command = "npm run netlify:build"
   publish = "dist"
   functions = "netlify/functions"
 
@@ -11,3 +11,6 @@
 [functions]
   node_bundler = "esbuild"
   external_node_modules = ["react-dom/server", "react-router-dom/server"]
+
+[build.environment]
+  NODE_VERSION = "18"
