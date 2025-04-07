@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   build: {
     outDir: 'dist',
-    minify: true,
+    sourcemap: true,
     rollupOptions: {
       input: 'index.html'
     }
