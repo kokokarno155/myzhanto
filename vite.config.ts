@@ -9,10 +9,13 @@ export default defineConfig({
     rollupOptions: {
       input: {
         client: path.resolve(__dirname, 'index.html'),
-        server: path.resolve(__dirname, 'src/entry-server.tsx')
+        server: path.resolve(__dirname, 'src/server.tsx')
       }
     },
-    manifest: true
+    ssr: true,
+  },
+  ssr: {
+    noExternal: ['react-router-dom']
   },
   server: {
     port: 3000
