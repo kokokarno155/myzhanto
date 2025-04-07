@@ -5,6 +5,10 @@ export default defineConfig({
   plugins: [react()],
   build: {
     outDir: 'dist',
+    minify: true,
+    rollupOptions: {
+      input: 'index.html'
+    }
   },
   server: {
     port: 3000
