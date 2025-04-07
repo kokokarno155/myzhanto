@@ -1,56 +1,46 @@
-import express from 'express';
-import { createClient } from '@supabase/supabase-js';
-import { renderToString } from 'react-dom/server';
-import { StaticRouter } from 'react-router-dom/server';
-import App from '../App';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import express from 'express'
+import { renderToString } from 'react-dom/server'
+import { StaticRouter } from 'react-router-dom/server'
+import App from '../App'
+import { createClient } from '@supabase/supabase-js'
+import fs from 'fs'
+import path from 'path'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const app = express();
-const port = process.env.PORT || 3000;
+const app = express()
+const port = process.env.PORT || 3000
 
-// Initialize Supabase client
-const supabase = createClient(
-  process.env.VITE_SUPABASE_URL!,
-  process.env.VITE_SUPABASE_ANON_KEY!
-);
+// Initialize Supabase
+const supabaseUrl = process.env.VITE_SUPABASE_URL!
+const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY!
+const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
-// Serve static files
-app.use(express.static(path.join(__dirname, '../../dist')));
+// Serve static files from dist/client
+app.use(express.static('dist/client'))
 
-// SSR middleware
+// Handle all routes
 app.get('*', async (req, res) => {
   try {
-    const html = renderToString(
-      <StaticRouter location={req.url}>
+    const url = req.url
+    const template = fs.readFileSync(
+      path.resolve(__dirname, '../../dist/client/index.html'),
+      'utf-8'
+    )
+
+    const appHtml = renderToString(
+      <StaticRouter location={url}>
         <App />
       </StaticRouter>
-    );
+    )
 
-    res.send(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="UTF-8" />
-          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-          <title>Zhanto</title>
-          <link rel="stylesheet" href="/index.css" />
-        </head>
-        <body>
-          <div id="root">${html}</div>
-          <script type="module" src="/src/client.tsx"></script>
-        </body>
-      </html>
-    `);
+    const html = template.replace('<!--ssr-outlet-->', appHtml)
+    res.setHeader('Content-Type', 'text/html')
+    res.send(html)
   } catch (error) {
-    console.error('Rendering error:', error);
-    res.status(500).send('Server error');
+    console.error('Render error:', error)
+    res.status(500).send('Internal Server Error')
   }
-});
+})
 
 app.listen(port, () => {
-  console.log(`Server is running on port ${port}`);
-});
-
-export default app;
+  console.log(`Server running at http://localhost:${port}`)
+})
