@@ -52,48 +52,46 @@ function App() {
   };
 
   return (
-    <Router>
-      <div className="min-h-screen bg-black text-white">
-        <header className="fixed top-0 w-full bg-black border-b border-gray-800 z-50">
-          <div className="container mx-auto px-4 py-3 flex justify-between items-center">
-            <h1 className="text-2xl font-bold">Zhanto</h1>
-            <div className="flex items-center gap-4">
-              <Link
-                to="/"
+    <div className="min-h-screen bg-black text-white">
+      <header className="fixed top-0 w-full bg-black border-b border-gray-800 z-50">
+        <div className="container mx-auto px-4 py-3 flex justify-between items-center">
+          <h1 className="text-2xl font-bold">Zhanto</h1>
+          <div className="flex items-center gap-4">
+            <Link
+              to="/"
+              className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors"
+            >
+              <Home size={20} />
+              <span>Home</span>
+            </Link>
+            {isAdmin && (
+              <button
+                onClick={handleLogout}
                 className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors"
               >
-                <Home size={20} />
-                <span>Home</span>
-              </Link>
-              {isAdmin && (
-                <button
-                  onClick={handleLogout}
-                  className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors"
-                >
-                  <LogOut size={20} />
-                  <span>Logout</span>
-                </button>
-              )}
-            </div>
+                <LogOut size={20} />
+                <span>Logout</span>
+              </button>
+            )}
           </div>
-        </header>
+        </div>
+      </header>
 
-        <main className="container mx-auto px-4 pt-20 pb-32">
-          <Routes>
-            <Route path="/" element={<Profile />} />
-            <Route path="/interests" element={<Interests />} />
-            <Route path="/story" element={<Story />} />
-            <Route path="/story/:maskedId" element={<StoryDetails />} />
-            <Route path="/challenges" element={<Challenges />} />
-            <Route path="/wish/:maskedId" element={<WishDetails />} />
-            <Route path="/admin-login" element={<AdminLogin />} />
-            <Route path="/admin/login" element={<AdminLogin />} /> {/* Keep this as fallback */}
-            <Route path="/admin/create-story" element={<CreateStory />} />
-            <Route path="/preview/:id" element={<ImagePreview />} />
-          </Routes>
-        </main>
-      </div>
-    </Router>
+      <main className="container mx-auto px-4 pt-20 pb-32">
+        <Routes>
+          <Route path="/" element={<Profile />} />
+          <Route path="/interests" element={<Interests />} />
+          <Route path="/story" element={<Story />} />
+          <Route path="/story/:maskedId" element={<StoryDetails />} />
+          <Route path="/challenges" element={<Challenges />} />
+          <Route path="/wish/:maskedId" element={<WishDetails />} />
+          <Route path="/admin-login" element={<AdminLogin />} />
+          <Route path="/admin/login" element={<AdminLogin />} /> {/* Keep this as fallback */}
+          <Route path="/admin/create-story" element={<CreateStory />} />
+          <Route path="/preview/:id" element={<ImagePreview />} />
+        </Routes>
+      </main>
+    </div>
   );
 }
 
