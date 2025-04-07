@@ -12,7 +12,17 @@ import { Home, LogOut } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import ImagePreview from './pages/ImagePreview';
 
+// Create a type for the window object with __INITIAL_STATE__
+declare global {
+  interface Window {
+    __INITIAL_STATE__?: any;
+  }
+}
+
 function App() {
+  // Get initial state if available (SSR)
+  const initialState = typeof window !== 'undefined' ? window.__INITIAL_STATE__ : {};
+
   const [isAdmin, setIsAdmin] = React.useState(false);
 
   React.useEffect(() => {
