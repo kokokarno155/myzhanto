@@ -4,6 +4,7 @@ import { ArrowLeft, Sparkles, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Footer from '../components/Footer';
 import { getJakartaISOString } from '../utils/dateUtils';
+import { formatDate } from '../utils/formatDate';
 
 interface Wish {
   id: string;
@@ -14,6 +15,11 @@ interface Wish {
   view_count: number;
   view_cities: Record<string, number>;
   view_ips?: Record<string, any>;
+  comments?: {
+    text: string;
+    created_at: string;
+    admin_name: string;
+  }[];
 }
 
 interface WishAnalytics {
@@ -31,9 +37,14 @@ export default function WishDetails() {
     view_count: 0, 
     cities: {} 
   });
-  const isAdmin = localStorage.getItem('admin') !== null;
+  const [comment, setComment] = useState('');
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
+    const admin = localStorage.getItem('admin');
+    if (admin) {
+      setIsAdmin(true);
+    }
     window.scrollTo(0, 0); // Scroll to top on mount
   }, []);
 
@@ -108,7 +119,10 @@ export default function WishDetails() {
         if (updateError) throw updateError;
 
         // Update all state at once
-        setWish(updatedWish);
+        setWish({
+          ...updatedWish,
+          comments: updatedWish.comments || []
+        });
         setAnalytics({
           view_count: updatedWish.view_count || 0,
           cities: updatedWish.view_cities || {}
@@ -128,11 +142,55 @@ export default function WishDetails() {
     return name.split(' ').map(word => `${word[0]}.`).join(' ');
   };
 
+  const formatDateTime = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleString('en-US', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    });
+  };
+
   const displayName = wish?.display_name_type === 'anonymous'
     ? 'Anonymous'
     : wish?.display_name_type === 'censored'
       ? formatCensoredName(wish.author_name)
       : wish?.author_name;
+
+  const handleAddComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    const admin = JSON.parse(localStorage.getItem('admin') || '{}');
+    if (!admin.id) return;
+
+    const newComment = {
+      text: comment,
+      created_at: new Date().toISOString(),
+      admin_name: 'ran-as-administrator'
+    };
+
+    const { data, error } = await supabase
+      .from('wishes')
+      .update({
+        comments: [...(wish?.comments || []), newComment]
+      })
+      .eq('id', atob(maskedId || ''))
+      .select();
+
+    if (error) {
+      console.error('Error adding comment:', error);
+      return;
+    }
+
+    if (data) {
+      setWish(data[0]);
+      setComment('');
+    }
+  };
 
   if (loading) {
     return (
@@ -269,7 +327,7 @@ export default function WishDetails() {
                           <span className="text-gray-400">{data.count} visits</span>
                         </div>
                         <div className="text-xs text-gray-500 mt-1">
-                          <div>Last visit: {new Date(data.last_visit).toLocaleString()}</div>
+                          <div>Last visit: {formatDateTime(data.last_visit)}</div>
                           <div>Cities: {data.cities?.join(', ')}</div>
                         </div>
                       </div>
@@ -280,6 +338,53 @@ export default function WishDetails() {
             )}
           </div>
         </div>
+
+        {/* Comments section - Only show if there are comments or user is admin */}
+        {((wish?.comments ?? []).length > 0 || isAdmin) && (
+          <div className="mt-8 border-t border-gray-700 pt-6">
+            <h3 className="text-xl font-semibold mb-4">Comments</h3>
+            
+            {isAdmin && (
+              <form onSubmit={handleAddComment} className="mb-6">
+                <textarea
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  className="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white"
+                  placeholder="Add a comment..."
+                  rows={3}
+                />
+                <button
+                  type="submit"
+                  className="mt-2 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+                >
+                  Add Comment
+                </button>
+              </form>
+            )}
+
+            {/* Show comments if they exist */}
+            {(wish?.comments ?? []).length > 0 ? (
+              <div className="space-y-4">
+                {(wish.comments ?? []).map((comment, index) => (
+                  <div key={index} className="bg-gray-900 rounded-lg p-4">
+                    <div className="flex justify-between items-start mb-2">
+                      <span className="font-medium text-blue-400">{comment.admin_name}</span>
+                      <span className="text-sm text-gray-400">
+                        {formatDate(comment.created_at)}
+                      </span>
+                    </div>
+                    <p className="text-gray-300">{comment.text}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              // Only show "No comments yet" to admin
+              isAdmin && (
+                <p className="text-gray-500 text-center">No comments yet</p>
+              )
+            )}
+          </div>
+        )}
       </div>
       <Footer />
     </div>
