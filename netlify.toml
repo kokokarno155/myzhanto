@@ -1,5 +1,5 @@
 [build]
-  command = "rm -f yarn.lock && yarn install --verbose || echo 'Dependency installation failed' && npm run netlify:build"
+  command = "npm ci && npm run netlify:build"
   publish = "dist"
   functions = "netlify/functions"
 
@@ -14,4 +14,3 @@
 
 [build.environment]
   NODE_VERSION = "18.17.1"
-  NETLIFY_USE_YARN = "true"
