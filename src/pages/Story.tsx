@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { BookOpen, ArrowLeft, PlusCircle, ChevronLeft, ChevronRight, Loader, Search } from 'lucide-react';
+import { ArrowLeft, PlusCircle, ChevronLeft, ChevronRight, Loader, Search } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import Footer from '../components/Footer';
+import Blobs from '../components/Blobs';
 
 const PAGE_SIZE = 5;
 
@@ -109,6 +110,21 @@ export default function Story() {
     setCurrentPage(1); // Reset to first page when searching
   };
 
+  // Fungsi untuk memilih emoji otomatis berdasarkan judul
+  function getStoryEmojiByTitle(title: string): string {
+    const lower = title.toLowerCase();
+    if (lower.includes('guk') || lower.includes('dog') || lower.includes('anjing')) return '🐶';
+    if (lower.includes('meow') || lower.includes('miau') || lower.includes('cat') || lower.includes('kucing')) return '🐱';
+    if (lower.includes('quack') || lower.includes('duck') || lower.includes('bebek')) return '🦆';
+    if (lower.includes('selamat jalan') || lower.includes('goodbye') || lower.includes('bye')) return '👋';
+    if (lower.includes('love') || lower.includes('cinta') || lower.includes('heart')) return '❤️';
+    if (lower.includes('birthday') || lower.includes('ulang tahun')) return '🎂';
+    if (lower.includes('school') || lower.includes('sekolah')) return '🏫';
+    if (lower.includes('holiday') || lower.includes('libur')) return '🏖️';
+    // Default
+    return '📖';
+  }
+
   // Enhanced getPageNumbers function
   const getPageNumbers = () => {
     const pageNumbers = [];
@@ -151,19 +167,25 @@ export default function Story() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="relative min-h-screen w-full flex flex-col justify-start items-center pt-16 pb-10 bg-transparent overflow-hidden">
+      {/* Blobs full width, flexible for all screen sizes */}
+      <div className="absolute inset-0 w-full h-full pointer-events-none -z-10">
+        <Blobs dark={document.documentElement.classList.contains('dark')} />
+      </div>
       <Link
         to="/"
-        className="inline-flex items-center gap-2 text-gray-400 hover:text-white mb-8 transition-colors"
+        className="inline-flex items-center gap-2 mb-8 transition-colors text-lg
+          text-[#232634] dark:text-[#f9e2af] font-bold
+          px-3 py-1 rounded-lg bg-white/40 dark:bg-[#232634]/60 shadow-sm backdrop-blur-sm
+          border border-[#e0d7d2] dark:border-[#45475a] sm:static top-4 left-2 z-20
+          focus:outline-none focus:ring-2 focus:ring-[#b4befe] focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-[#181825]"
+        style={{ maxWidth: 'fit-content' }}
       >
         <ArrowLeft size={20} />
         <span>Back to Home</span>
       </Link>
 
-      <div className="flex items-center gap-3 mb-8">
-        <BookOpen className="text-blue-400" size={32} />
-        <h2 className="text-3xl font-bold">My Story</h2>
-      </div>
+      {/* Hapus logo dan judul My Story */}
 
       {/* Add search bar for admin */}
       {isAdmin && (
@@ -187,8 +209,7 @@ export default function Story() {
           </button>
         </div>
       )}
-      
-      <div className="prose prose-invert max-w-none space-y-8 relative">
+      <div className="prose prose-invert max-w-none space-y-6 relative w-full px-2">
         {(isLoading || isSearching) && (
           <div className="absolute inset-0 bg-gray-900/50 backdrop-blur-sm flex items-center justify-center z-10">
             <div className="flex items-center gap-2">
@@ -197,66 +218,78 @@ export default function Story() {
             </div>
           </div>
         )}
-        
         {stories.map(story => (
           <Link
             key={story.id}
-            to={`/story/${btoa(story.id)}`} // Mask the ID
-            className="block bg-gray-900 rounded-xl p-6 hover:bg-gray-800/80 transition-all"
+            to={`/story/${btoa(story.id)}`}
+            className="group block rounded-2xl p-4 md:p-6 bg-[rgba(242,205,205,0.75)] dark:bg-[#232634]/80 mx-auto w-full max-w-xs sm:max-w-md md:max-w-xl hover:scale-105 transition-all relative overflow-hidden border-2 border-[rgba(242,205,205,0.45)] dark:border-[#232634]"
+            style={{
+              boxShadow: `0 0 0 4px ${document.documentElement.classList.contains('dark') ? 'rgba(249,226,175,0.18)' : 'rgba(242,205,205,0.18)'}${story.id ? '' : ''}`,
+              ...(document.documentElement.classList.contains('dark')
+                ? { filter: 'drop-shadow(0 0 12px #f9e2af44)' }
+                : { filter: 'drop-shadow(0 0 16px #f2cdcd44)' })
+            }}
           >
-            <h3 className="text-2xl font-semibold mb-2">{story.title}</h3>
-            <p className="text-gray-400 text-sm mb-2">{story.made_on}</p>
-            <div className="text-gray-300">
-              {story.content ? (
-                <>
-                  <p className="line-clamp-2">{story.content}</p>
-                  <span className="text-blue-400 mt-2 inline-block hover:underline">
-                    Read more...
-                  </span>
-                </>
-              ) : (
-                <p className="text-gray-400 italic">
-                  Click to read this story...
-                </p>
-              )}
+            {/* Border reflection/glow effect only */}
+            <div className="absolute inset-0 pointer-events-none z-0">
+              <div className="absolute inset-0 rounded-2xl border-2 border-transparent group-hover:border-[#b4befe] group-hover:shadow-[0_0_24px_4px_rgba(180,190,254,0.25)] transition-all duration-300" />
+            </div>
+            <div className="relative z-10">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-2xl">{story.emoji || getStoryEmojiByTitle(story.title)}</span>
+                <h3 className="text-xl md:text-2xl font-semibold text-[#232634] dark:text-[#f9e2af]">{story.title}</h3>
+              </div>
+              <p className="text-gray-400 text-sm mb-2">{story.made_on}</p>
+              <div className="text-[#232634] dark:text-[#a6adc8]">
+                {story.content ? (
+                  <>
+                    <p className="line-clamp-2">{story.content}</p>
+                    <span className="text-blue-500 mt-2 inline-block hover:underline font-bold">
+                      Read more...
+                    </span>
+                  </>
+                ) : (
+                  <p className="text-gray-400 italic">
+                    Click to read this story...
+                  </p>
+                )}
+              </div>
             </div>
           </Link>
         ))}
       </div>
-
+      {/* Pagination sesuai mockup: bulat, spacing rapat, current page bold/kontras, tanpa border/hover berlebihan */}
       <div className="flex justify-center items-center gap-2 mt-8 mb-8">
         <button
           onClick={handlePreviousPage}
           disabled={currentPage <= 1 || isLoading}
-          className="px-3 py-2 rounded text-gray-400 hover:text-white hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-9 h-9 flex items-center justify-center rounded-full text-gray-400 hover:text-white hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-transparent"
         >
           <ChevronLeft size={20} />
         </button>
-
         {getPageNumbers().map((pageNum, index) => (
           <React.Fragment key={index}>
             {pageNum === '...' ? (
-              <span className="px-3 py-2 text-gray-400">...</span>
+              <span className="w-9 h-9 flex items-center justify-center text-gray-400">...</span>
             ) : (
               <button
                 onClick={() => setCurrentPage(Number(pageNum))}
                 disabled={isLoading || pageNum === currentPage}
-                className={`px-4 py-2 rounded ${
-                  pageNum === currentPage
-                    ? 'bg-blue-600 text-white'
-                    : 'text-gray-400 hover:text-white hover:bg-gray-800'
-                } transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-w-[40px]`}
+                className={`w-9 h-9 flex items-center justify-center rounded-full text-base font-semibold
+                  ${pageNum === currentPage
+                    ? 'bg-blue-500 text-white shadow-lg scale-110'
+                    : 'bg-transparent text-gray-400 hover:text-white hover:bg-gray-800'}
+                  transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed`}
               >
                 {pageNum}
               </button>
             )}
           </React.Fragment>
         ))}
-
         <button
           onClick={handleNextPage}
           disabled={currentPage >= totalPages || isLoading}
-          className="px-3 py-2 rounded text-gray-400 hover:text-white hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-9 h-9 flex items-center justify-center rounded-full text-gray-400 hover:text-white hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-transparent"
         >
           <ChevronRight size={20} />
         </button>

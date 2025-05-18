@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { Sparkles, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 interface WishFormProps {
   onClose: () => void;
   onWishCreated: () => void;
+  dark?: boolean;
 }
 
-export default function WishForm({ onClose, onWishCreated }: WishFormProps) {
+export default function WishForm({ onClose, onWishCreated, dark }: WishFormProps) {
   const [content, setContent] = useState('');
   const [authorName, setAuthorName] = useState('');
   const [displayType, setDisplayType] = useState<'full' | 'anonymous' | 'censored'>('full');
@@ -26,7 +27,7 @@ export default function WishForm({ onClose, onWishCreated }: WishFormProps) {
       .gte('created_at', today.toISOString());
 
     if (countError) {
-      console.error('Error checking wish limit:', countError);
+      console.error('Error checking bubble limit:', countError);
       return 0;
     }
 
@@ -58,7 +59,7 @@ export default function WishForm({ onClose, onWishCreated }: WishFormProps) {
           null
       };
 
-      const { data: newWish, error: insertError } = await supabase
+      const { error: insertError } = await supabase
         .from('wishes')
         .insert(wishData)
         .select()
@@ -67,121 +68,115 @@ export default function WishForm({ onClose, onWishCreated }: WishFormProps) {
       if (insertError) throw insertError;
 
       if (isLimited) {
-        setNotification("Only five wishes can appear per day. This wish will appear tomorrow or after admin approval.");
+        setNotification("Only five bubbles can request per day. This bubble will appear tomorrow or after admin approval.");
       } else {
         onWishCreated();
         onClose();
       }
     } catch (err) {
-      setError('Failed to save wish. Please try again.');
-      console.error('Error saving wish:', err);
+      setError('Failed to save bubble. Please try again.');
+      console.error('Error saving bubble:', err);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
-      <div className="bg-gray-900 w-full max-w-lg rounded-xl p-8 mx-4 border border-gray-800">
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="text-2xl font-bold">Make a Wish</h3>
+    <div className="fixed inset-0 bg-[#181825]/80 dark:bg-[#181825]/90 flex items-center justify-center z-50">
+      <div className={`relative w-full max-w-md rounded-2xl p-0 shadow-2xl border border-[#b4befe]/30 overflow-hidden ${dark ? 'bg-[#232634]' : 'bg-[#f6faff]'}`}> 
+        {/* Header with icon and title */}
+        <div className="flex items-center gap-3 px-8 pt-8 pb-2">
+          <div className="bg-[#b4befe] dark:bg-[#a6e3a1] rounded-full p-2 flex items-center justify-center">
+            <span className="text-2xl">😛</span>
+          </div>
+          <div>
+            <h3 className={`text-2xl font-extrabold ${dark ? 'text-[#f5e0dc]' : 'text-[#232634]'}`}>Yapping bubble</h3>
+            <p className={`text-base mt-1 ${dark ? 'text-[#a6adc8]' : 'text-[#6c6f85]'}`}>Sometimes you just gotta yapp — entah itu rants, weird wishes, atau hal yang cuma kamu ngerti.</p>
+          </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-white transition-colors"
+            className="absolute top-4 right-4 text-xl text-[#a6adc8] hover:text-[#f38ba8] transition-colors"
+            title="Close"
           >
             ✕
           </button>
         </div>
-        
-        <div className="space-y-6">
-          {notification && (
-            <div className="bg-gradient-to-r from-blue-500/20 to-purple-500/20 border border-blue-500/50 rounded-lg p-4 animate-fadeIn">
-              <div className="flex items-start gap-3">
-                <Info className="text-blue-400 shrink-0 mt-1" size={20} />
-                <p className="text-gray-300 text-sm">{notification}</p>
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-4">
+        {/* Form */}
+        <form className="px-8 pt-2 pb-8 space-y-6" onSubmit={e => { e.preventDefault(); handleSubmit(); }}>
+          {/* Name input */}
+          <div>
+            <label className={`block font-semibold mb-1 ${dark ? 'text-[#f5e0dc]' : 'text-[#232634]'}`}>Your name</label>
             <input
               type="text"
               placeholder="Your name"
               value={authorName}
-              onChange={(e) => setAuthorName(e.target.value)}
-              className="w-full bg-gray-800 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+              onChange={e => setAuthorName(e.target.value)}
+              className={`w-full rounded-xl px-4 py-3 bg-[#232634]/80 dark:bg-[#232634] text-base outline-none border-none shadow-inner placeholder:text-[#a6adc8] ${dark ? 'text-white' : 'text-[#f5e0dc]'}`}
+              autoFocus
             />
-            
-            <div className="flex flex-wrap gap-4">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  checked={displayType === 'full'}
-                  onChange={() => setDisplayType('full')}
-                  className="form-radio text-blue-500"
-                />
-                <span>Full Name</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  checked={displayType === 'anonymous'}
-                  onChange={() => setDisplayType('anonymous')}
-                  className="form-radio text-blue-500"
-                />
-                <span>Anonymous</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  checked={displayType === 'censored'}
-                  onChange={() => setDisplayType('censored')}
-                  className="form-radio text-blue-500"
-                />
-                <span>Censored</span>
-              </label>
-            </div>
           </div>
-          
-          <textarea
-            placeholder="What's your wish?"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            className="w-full h-32 bg-gray-800 rounded-lg p-4 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all resize-none"
-          />
-          
+          {/* Display type radio */}
+          <div className="flex gap-6 items-center mb-2">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                checked={displayType === 'full'}
+                onChange={() => setDisplayType('full')}
+                className="accent-[#b4befe]"
+              />
+              <span className={`text-base ${dark ? 'text-[#f5e0dc]' : 'text-[#232634]'}`}>Full Name</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                checked={displayType === 'anonymous'}
+                onChange={() => setDisplayType('anonymous')}
+                className="accent-[#b4befe]"
+              />
+              <span className={`text-base ${dark ? 'text-[#f5e0dc]' : 'text-[#232634]'}`}>Anonymous</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                checked={displayType === 'censored'}
+                onChange={() => setDisplayType('censored')}
+                className="accent-[#b4befe]"
+              />
+              <span className={`text-base ${dark ? 'text-[#f5e0dc]' : 'text-[#232634]'}`}>Censored</span>
+            </label>
+          </div>
+          {/* Wish textarea */}
+          <div>
+            <textarea
+              placeholder="Go yappin about anything you want!"
+              value={content}
+              onChange={e => setContent(e.target.value)}
+              className={`w-full h-28 rounded-xl px-4 py-3 bg-[#232634]/80 dark:bg-[#232634] text-base outline-none border-none shadow-inner resize-none placeholder:text-[#a6adc8] ${dark ? 'text-white' : 'text-[#f5e0dc]'}`}
+              maxLength={300}
+            />
+          </div>
+          {/* Error/notification */}
           {error && (
             <p className="text-red-500 text-sm">{error}</p>
           )}
-          
-          <div className="flex gap-4">
-            {notification ? (
-              <>
-                <button
-                  onClick={onClose}
-                  className="flex-1 bg-gray-800 py-3 rounded-lg hover:bg-gray-700 transition-all font-semibold"
-                >
-                  Close
-                </button>
-                <button
-                  onClick={() => setNotification('')}
-                  className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 py-3 rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all font-semibold"
-                >
-                  Make Another Wish
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={handleSubmit}
-                disabled={isSubmitting}
-                className="w-full bg-gradient-to-r from-blue-600 to-purple-600 py-3 rounded-lg hover:from-blue-700 hover:to-purple-700 transition-all flex items-center justify-center gap-2 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Sparkles className="text-yellow-300" />
-                {isSubmitting ? 'Saving...' : 'Share Wish'}
-              </button>
-            )}
-          </div>
-        </div>
+          {notification && (
+            <div className="bg-gradient-to-r from-blue-500/20 to-purple-500/20 border border-blue-500/50 rounded-lg p-4 animate-fadeIn">
+              <div className="flex items-start gap-3">
+                <Info className="text-blue-400 shrink-0 mt-1" size={20} />
+                <p className="text-[#a6adc8] text-sm">{notification}</p>
+              </div>
+            </div>
+          )}
+          {/* Submit button */}
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full mt-2 bg-gradient-to-r from-[#b4befe] to-[#89b4fa] hover:from-[#a6e3a1] hover:to-[#b4befe] text-[#232634] dark:text-[#232634] font-bold py-3 rounded-xl flex items-center justify-center gap-2 text-lg shadow-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <span className="text-xl">💬</span>
+            {isSubmitting ? 'Saving...' : 'Yapp away'}
+          </button>
+        </form>
       </div>
     </div>
   );

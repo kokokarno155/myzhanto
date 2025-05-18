@@ -1,297 +1,261 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Twitter, Github, Music, BookOpen, Trophy, Compass, Sparkles, Search, Linkedin, X } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { Link } from 'react-router-dom';
 import WishForm from './WishForm';
 import WishBubble from './WishBubble';
+import { Sparkles } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import Blobs from './Blobs';
 
-interface Wish {
-  id: string;
-  content: string;
-  author_name: string;
-  display_name_type: 'full' | 'anonymous' | 'censored';
-  created_at: string;
-}
-
-export default function Profile() {
+export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v: boolean) => void }) {
   const [showWishForm, setShowWishForm] = useState(false);
-  const [wishes, setWishes] = useState<Wish[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filteredWishes, setFilteredWishes] = useState<Wish[]>([]);
+  const [wishes, setWishes] = useState<any[]>([]);
+  const [bubblePositions, setBubblePositions] = useState<{ left: string; top: string; z: number }[]>([]);
+  const [search, setSearch] = useState('');
+  const [showSpotifyPopup, setShowSpotifyPopup] = useState(false);
+
+  // Cek apakah admin login
   const [isAdmin, setIsAdmin] = useState(false);
-  const [showMusicNotice, setShowMusicNotice] = useState(false);
-  const navigate = useNavigate();
-
-  const fetchWishes = async () => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const { data, error } = await supabase
-      .from('wishes')
-      .select('*')
-      .or(`status.eq.0,and(status.eq.-1,scheduled_visibility_date.lte.${today.toISOString()})`)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      console.error('Error fetching wishes:', error);
-      return;
-    }
-
-    if (data) {
-      setWishes(data);
-      setFilteredWishes(data);
-    }
-  };
-
-  // Update the automated wish status check
   useEffect(() => {
-    const updateScheduledWishes = async () => {
-      const now = new Date();
-      
-      // First, get wishes that should be visible now
-      const { data: wishesToUpdate } = await supabase
+    setIsAdmin(!!localStorage.getItem('admin'));
+  }, []);
+
+  // Fetch wishes (recent, limit 7 for bubbles)
+  useEffect(() => {
+    const fetchWishes = async () => {
+      const { data, error } = await supabase
         .from('wishes')
-        .select('id')
-        .eq('status', -1)
-        .lte('scheduled_visibility_date', now.toISOString());
+        .select('*')
+        .or('status.eq.0,status.eq.-1')
+        .order('created_at', { ascending: false })
+        .limit(7);
 
-      if (wishesToUpdate && wishesToUpdate.length > 0) {
-        // Update status for scheduled wishes
-        const { error } = await supabase
-          .from('wishes')
-          .update({ status: 0, scheduled_visibility_date: null })
-          .in('id', wishesToUpdate.map(w => w.id));
+      if (error) {
+        console.error('Error fetching wishes:', error);
+        return;
+      }
+      if (data) {
+        setWishes(data);
 
-        if (!error) {
-          fetchWishes(); // Refresh wishes after update
-        }
+        // Generate random positions and z-index for each bubble
+        setBubblePositions(
+          data.map(() => ({
+            left: `${Math.random() * 60 + 10}%`,
+            top: `${Math.random() * 30 + 55}%`,
+            z: Math.floor(Math.random() * 10) + 1,
+          }))
+        );
       }
     };
-
-    updateScheduledWishes();
-    const interval = setInterval(updateScheduledWishes, 60000); // Check every minute
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
     fetchWishes();
-    const admin = localStorage.getItem('admin');
-    if (admin) {
-      setIsAdmin(true);
-    }
   }, []);
 
-  // Add helper function for secure name searching
-  const getSearchableName = (wish: Wish): string => {
-    switch (wish.display_name_type) {
-      case 'anonymous':
-        return ''; // Anonymous names won't be searchable
-      case 'censored':
-        // Only first letters are searchable
-        return wish.author_name
-          .split(' ')
-          .map(word => word[0])
-          .join(' ');
-      default:
-        return wish.author_name;
-    }
-  };
+  // Filter wishes by content (not author)
+  const filteredWishes = wishes.filter(wish =>
+    wish.content.toLowerCase().includes(search.toLowerCase())
+  );
 
-  useEffect(() => {
-    const filtered = wishes.filter(wish => {
-      const searchTermLower = searchTerm.toLowerCase();
-      const contentMatch = wish.content.toLowerCase().includes(searchTermLower);
-      
-      // Special handling for name search
-      if (wish.display_name_type === 'anonymous') {
-        // Only match content for anonymous wishes
-        return contentMatch;
-      }
-
-      const searchableName = getSearchableName(wish);
-      const nameMatch = searchableName.toLowerCase().includes(searchTermLower);
-
-      return contentMatch || nameMatch;
-    });
-    
-    setFilteredWishes(filtered);
-  }, [searchTerm, wishes]);
-
-  const handleLogout = async () => {
-    localStorage.removeItem('admin');
-    setIsAdmin(false);
-    navigate('/');
-  };
-
-  const handleMusicClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setShowMusicNotice(true);
-    setTimeout(() => setShowMusicNotice(false), 3000); // Hide after 3 seconds
-  };
-
-  const menuItems = [
+  // Menu config for pastel cards and emoji
+  const menu = [
     {
-      icon: <Compass className="text-purple-400" size={24} />,
-      title: "Might Interest u🤔",
-      description: "Discover what something might interest you",
-      path: "/interests",
-      bgImage: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1200&auto=format&fit=crop&q=60"
+      label: 'Heartwork',
+      to: '/interests',
+      emoji: '🎮',
+      bg: dark ? 'bg-[#232634]' : 'bg-[#f9e2af]',
+      text: dark ? 'text-[#f9e2af]' : 'text-[#232634]',
+      icon: null,
     },
     {
-      icon: <BookOpen className="text-blue-400" size={24} />,
-      title: "Stories🍭",
-      description: "A glimpse into my journey and experiences",
-      path: "/story",
-      bgImage: "https://images.unsplash.com/photo-1518818419601-72c8673f5852?w=1200&auto=format&fit=crop&q=60"
+      label: 'Playground',
+      to: '/challenges',
+      emoji: '🌌', // changed from 🌈 to 🌌
+      bg: dark ? 'bg-[#313244]' : 'bg-[#cdd6f4]',
+      text: dark ? 'text-[#cdd6f4]' : 'text-[#232634]',
+      icon: null,
     },
     {
-      icon: <Trophy className="text-yellow-400" size={24} />,
-      title: "Challenges?🤓",
-      description: "Challenge to learn, grow, and have fun",
-      path: "/challenges",
-      bgImage: "https://images.unsplash.com/photo-1534972195531-d756b9bfa9f2?w=1200&auto=format&fit=crop&q=60"
-    }
+      label: 'Diary',
+      to: '/story',
+      emoji: '📝',
+      bg: dark ? 'bg-[#45475a]' : 'bg-[#a6e3a1]',
+      text: dark ? 'text-[#232634]' : 'text-[#232634]',
+      icon: null,
+    },
   ];
 
   return (
-    <>
-      {/* Profile Section */}
-      <section className="mb-12">
-        <div className="relative">
-          <img
-            src="/header2.avif"
-            alt="Cover"
-            className="w-full h-48 object-cover rounded-xl"
-          />
-          <div className="absolute left-1/2 -translate-x-1/2 -bottom-16">
-            <img
-              src="/photo_profile.jpg"
-              alt="Profile"
-              className="w-32 h-32 rounded-full border-4 border-black"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Bio Section */}
-      <section className="mt-20 mb-12 text-center">
-        <h2 className="text-3xl font-bold mb-4">Shanto Moyrano</h2>
-        <p className="text-xl text-gray-400 mb-6">Business Analyst | AI Enthusiast</p>
-        <p className="text-gray-300 max-w-2xl mx-auto mb-8">
-          Passionate to do something.
-        </p>
-        
-        <div className="flex justify-center gap-6 mb-12">
-          <a href="https://x.com/Zhanto_Moyzrano" className="flex items-center gap-1 text-blue-400 hover:text-blue-300 transition-colors">
-            <X size={24} />
-            <span></span>
-          </a>
-          <a href="https://id.linkedin.com/in/shanto-moyrano-830a5b17a" className="flex items-center gap-2 text-gray-400 hover:text-gray-300 transition-colors">
-            <Linkedin size={24} />
-            <span></span>
-          </a>
+    <div className="relative flex flex-col items-center min-h-screen w-full pt-8 pb-8 md:pt-10 md:pb-10 font-rounded transition-colors bg-[#f6faff] dark:bg-[#181825] overflow-hidden">
+      {/* Theme toggle & Logout button */}
+      <div className="fixed top-4 right-4 md:top-6 md:right-8 z-50 flex items-center gap-2">
+        {/* Theme toggle dari App, biarkan kosong di sini jika tidak dipakai */}
+        {/* Jika admin, tampilkan tombol logout */}
+        {isAdmin && (
           <button
-            onClick={handleMusicClick}
-            className="flex items-center gap-2 text-green-400 hover:text-green-300 transition-colors"
+            onClick={() => {
+              localStorage.removeItem('admin');
+              window.location.reload();
+            }}
+            className="ml-2 px-3 py-1 rounded-lg bg-red-500 hover:bg-red-600 text-white font-bold text-sm shadow transition-all"
+            title="Logout"
           >
-            <Music size={24} />
-            <span></span>
+            Logout
+          </button>
+        )}
+      </div>
+      {/* Main Blobs Background (mockup style, responsive) */}
+      <svg className="absolute -top-24 -left-16 w-[320px] h-[180px] md:w-[520px] md:h-[340px] opacity-60 animate-blob-float z-0" viewBox="0 0 520 340" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="260" cy="170" rx="240" ry="120" fill="#b4befe" />
+      </svg>
+      <svg className="absolute -bottom-16 -right-10 w-[220px] h-[100px] md:w-[400px] md:h-[200px] opacity-50 animate-blob-float-slow z-0" viewBox="0 0 400 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="200" cy="100" rx="180" ry="80" fill="#a6e3a1" />
+      </svg>
+      {/* Accent shapes (responsive) */}
+      {/* Star moved to top-right, next to theme toggle */}
+      {/* Geser star ke posisi lebih ke bawah dan kiri, sesuai mockup merah */}
+      <svg className="absolute top-32 right-24 w-10 h-10 md:w-14 md:h-14 z-40" viewBox="0 0 48 48" fill="none"><polygon points="24,4 29,18 44,18 32,28 36,44 24,35 12,44 16,28 4,18 19,18" fill="#f9e2af"/></svg>
+      <svg className="absolute bottom-24 left-8 w-6 h-6 md:w-8 md:h-8 z-10" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="16" fill="#f38ba8"/></svg>
+      <svg className="absolute bottom-10 right-1/3 w-4 h-4 md:w-6 md:h-6 z-10" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#89b4fa"/></svg>
+      <svg className="absolute top-1/3 left-1/4 w-4 h-4 md:w-6 md:h-6 z-10" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#fab387"/></svg>
+      {/* Blobs component for extra clouds */}
+      <Blobs dark={dark} />
+      {/* SLIDER ONLY: Custom dark/light mode switch at top-right (HIDE this, use only global from App.tsx) */}
+      {/* <div className="fixed top-4 right-4 md:top-6 md:right-8 z-50"> ...theme toggle... </div> */}
+      {/* Greeting */}
+      <h1 className={`text-4xl md:text-5xl font-extrabold mb-3 md:mb-4 text-center ${dark ? 'text-[#f5e0dc]' : 'text-[#232634]'}`}>Hi, I’m Zhanto!</h1>
+      <p className={`text-lg md:text-2xl mb-6 md:mb-8 text-center ${dark ? 'text-[#a6adc8]' : 'text-[#6c6f85]'}`}>
+        Light notes about world, art, & thoughts yang suka nyasar akhirnya kesini<span className="inline-block"></span>
+      </p>
+      {/* Avatar */}
+      <div className="mb-4 md:mb-6 flex flex-col items-center">
+        <img
+          src="/photo_profile.jpg"
+          alt="Zhanto Avatar"
+          className={`w-24 h-24 md:w-36 md:h-36 rounded-full border-4 md:border-8 ${dark ? 'border-[#232634]' : 'border-[#f9e2af]'} shadow-lg bg-[#232634] object-cover`}
+        />
+        {/* Tombol Logout di bawah profile picture */}
+        {isAdmin && (
+          <button
+            onClick={() => {
+              localStorage.removeItem('admin');
+              window.location.reload();
+            }}
+            className="mt-3 px-4 py-1 rounded-lg bg-red-500 hover:bg-red-600 text-white font-bold text-sm shadow transition-all"
+            title="Logout"
+          >
+            Logout
+          </button>
+        )}
+        {/* Social Links */}
+        <div className="flex gap-3 mt-4">
+          {/* X (Twitter) */}
+          <a href="https://x.com/zhanto_moyzrano" target="_blank" rel="noopener noreferrer" title="X" className="group">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" className={`transition-colors ${dark ? 'text-white' : 'text-[#232634]'}`}> <path d="M17.53 3.5h3.71l-7.98 9.13L22 20.5h-6.2l-4.85-6.41-5.54 6.41H2.2l8.51-9.84L2 3.5h6.36l4.36 5.77 4.81-5.77Zm-1.09 15.13h1.03l-6.36-8.4-1.14-1.51H6.9l6.36 8.4 1.18 1.51Z" fill="currentColor"/></svg>
+          </a>
+          {/* LinkedIn */}
+          <a href="https://id.linkedin.com/in/shanto-moyrano-830a5b17a" target="_blank" rel="noopener noreferrer" title="LinkedIn" className="group">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" className={`transition-colors ${dark ? 'text-white' : 'text-[#232634]'}`}> <path d="M19 0h-14c-2.76 0-5 2.24-5 5v14c0 2.76 2.24 5 5 5h14c2.76 0 5-2.24 5-5v-14c0-2.76-2.24-5-5-5zm-11.75 20h-3v-10h3v10zm-1.5-11.25c-.97 0-1.75-.78-1.75-1.75s.78-1.75 1.75-1.75 1.75.78 1.75 1.75-.78 1.75-1.75 1.75zm15.25 11.25h-3v-5.5c0-1.32-.03-3-1.83-3-1.83 0-2.11 1.43-2.11 2.9v5.6h-3v-10h2.89v1.36h.04c.4-.75 1.37-1.54 2.82-1.54 3.01 0 3.57 1.98 3.57 4.56v5.62z" fill="currentColor"/></svg>
+          </a>
+          {/* Spotify (music) */}
+          <button type="button" title="Spotify" className="group focus:outline-none" onClick={() => setShowSpotifyPopup(true)}>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" className={`transition-colors ${dark ? 'text-white' : 'text-[#232634]'}`}> <circle cx="12" cy="12" r="10" fill={dark ? '#232634' : '#b4befe'} /><path d="M17.25 16.13a.75.75 0 0 1-1.03.23c-2.82-1.73-6.39-2.12-10.6-1.15a.75.75 0 1 1-.33-1.46c4.56-1.04 8.5-.6 11.6 1.25.36.22.47.69.23 1.03Zm1.5-2.75a.94.94 0 0 1-1.29.29c-3.23-2-8.16-2.6-11.97-1.41a.94.94 0 1 1-.56-1.8c4.23-1.32 9.6-.67 13.23 1.59.44.27.57.85.29 1.29Zm.13-2.81C15.1 8.2 8.9 8.01 6.02 8.8a1.13 1.13 0 1 1-.54-2.2c3.36-.82 10.13-.6 13.02 2.01a1.13 1.13 0 0 1-1.62 1.76Z" fill={dark ? '#a6e3a1' : '#232634'} /></svg>
           </button>
         </div>
-      </section>
-
-      {/* Menu Section */}
-      <section className="max-w-4xl mx-auto mb-24">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {menuItems.map((item, index) => (
-            <Link
-              key={index}
-              to={item.path}
-              className="group relative bg-gray-900 rounded-xl p-6 hover:bg-gray-800/80 transition-all transform hover:scale-[1.02] cursor-pointer overflow-hidden h-64"
-            >
-              <div className="absolute inset-0 opacity-20 group-hover:opacity-30 transition-opacity">
-                <img src={item.bgImage} alt="" className="w-full h-full object-cover" />
-              </div>
-              <div className="absolute inset-0 bg-gradient-to-br from-gray-900/90 to-gray-900/50" />
-              <div className="relative flex flex-col items-center text-center h-full justify-center">
-                <div className="mb-4 transform group-hover:scale-110 transition-transform">
-                  {item.icon}
-                </div>
-                <h3 className="text-2xl font-bold mb-2 group-hover:text-blue-400 transition-colors">{item.title}</h3>
-                <p className="text-gray-400 text-sm">{item.description}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Make a Wish Button */}
-      <section className="max-w-4xl mx-auto mb-12 text-center">
-        <button
-          onClick={() => setShowWishForm(true)}
-          className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-purple-600 px-8 py-3 rounded-full hover:from-blue-700 hover:to-purple-700 transition-all transform hover:scale-105 shadow-lg"
-        >
-          <Sparkles className="text-yellow-300" size={24} />
-          <span className="text-lg font-semibold">Make a Wish</span>
-        </button>
-      </section>
-
-      {/* Wishes Section */}
-      <section className="max-w-4xl mx-auto mb-12">
-        <h2 className="text-2xl font-bold mb-8 text-center">Recent Wishes</h2>
-        
-        {/* Search Wishes - Moved under the title */}
-        <div className="relative mb-8 px-4">
-          <Search className="absolute left-8 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-          <input
-            type="text"
-            placeholder="Search wishes..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-gray-900 rounded-full py-3 pl-12 pr-6 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
-          />
-        </div>
-
-        <div className="relative min-h-[600px] px-4">
-          <div className="flex flex-wrap justify-center gap-4 md:gap-8 absolute inset-0">
-            {filteredWishes.map((wish, index) => (
-              <div
-                key={wish.id}
-                className="bubble-float"
-                style={{
-                  animationDelay: `${index * 0.3}s`,
-                  left: `${Math.random() * 60 + 20}%`,
-                  top: `${Math.random() * 60 + 20}%`,
-                  animationPlayState: showWishForm ? 'paused' : 'running'
-                }}
-              >
-                <WishBubble
-                  id={wish.id}
-                  content={wish.content}
-                  authorName={wish.author_name}
-                  displayType={wish.display_name_type}
-                  timestamp={wish.created_at}
-                />
-              </div>
-            ))}
+        {/* Spotify popup */}
+        {showSpotifyPopup && (
+          <div className="fixed top-24 left-1/2 -translate-x-1/2 bg-[#232634] text-white dark:bg-[#181825] rounded-xl shadow-lg px-6 py-4 z-50 animate-fadeIn border border-[#b4befe] text-center" style={{minWidth:220}}>
+            <div className="mb-2 font-bold text-lg">Not update yet</div>
+            <button className="mt-2 px-4 py-1 rounded bg-[#b4befe] text-[#232634] font-bold hover:bg-[#a6e3a1] transition-all" onClick={() => setShowSpotifyPopup(false)}>Close</button>
           </div>
-        </div>
-      </section>
-
+        )}
+      </div>
+      {/* Menu Cards (responsive, below avatar/greeting) */}
+      <div className="flex flex-col md:flex-row gap-6 md:gap-8 mb-12 md:mb-20 z-10 w-full max-w-2xl justify-center items-center">
+        {menu.map((item) => (
+          <Link
+            key={item.label}
+            to={item.to}
+            className={`flex flex-col items-center justify-center rounded-2xl px-8 py-8 md:px-12 md:py-10 shadow-lg hover:scale-105 transition-all font-extrabold text-lg md:text-xl ${dark ? 'bg-gray-800/80 text-white' : 'bg-gray-100/80 text-[#232634]'}`}
+            style={{ minWidth: 180, minHeight: 140, maxWidth: 240 }}
+          >
+            <span className="text-4xl md:text-5xl mb-3">{item.emoji}</span>
+            <span className="text-xl md:text-2xl font-bold mb-1">{item.label}</span>
+          </Link>
+        ))}
+      </div>
+      {/* Create a Bubble Button */}
+      <button
+        onClick={() => setShowWishForm(true)}
+        className={`font-bold py-3 px-8 md:px-10 rounded-full shadow-lg mb-4 flex items-center gap-2 transition-all text-base
+          ${dark
+            ? 'bg-[#89b4fa] text-[#181825] hover:bg-[#b4befe]'
+            : 'bg-[#b4befe] text-[#232634] hover:bg-[#a6e3a1]'
+        }`}
+        style={{ letterSpacing: 0.5 }}
+      >
+        <Sparkles className="text-yellow-300" size={18} />
+        Create a Bubble
+      </button>
+      {/* Search Bar */}
+      <div className="w-full max-w-xs md:max-w-lg mb-8 md:mb-10 z-10">
+        <input
+          type="text"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Search bubbles..."
+          className={`w-full px-4 py-2 md:px-5 md:py-2 rounded-full border-none outline-none bg-white dark:bg-[#232634] text-base ${dark ? 'text-white placeholder:text-[#a6adc8]' : 'text-[#232634] placeholder:text-[#6c6f85]'} shadow`}
+        />
+      </div>
+      {/* Floating Bubbles */}
+      <div className="relative w-full h-[260px] md:h-[400px] mb-10 md:mb-16 z-10">
+        {filteredWishes.map((wish, i) => (
+          <div
+            key={wish.id}
+            className="absolute"
+            style={{
+              left: bubblePositions[i]?.left,
+              top: bubblePositions[i]?.top,
+              zIndex: bubblePositions[i]?.z,
+              pointerEvents: showWishForm ? 'none' : 'auto',
+              transition: 'left 0.5s, top 0.5s',
+            }}
+          >
+            <WishBubble
+              id={wish.id}
+              content={wish.content}
+              authorName={wish.author_name}
+              displayType={wish.display_name_type}
+              timestamp={wish.created_at}
+              dark={dark}
+              hideAvatar
+            />
+          </div>
+        ))}
+      </div>
+      {/* Wish Form Modal */}
       {showWishForm && (
         <WishForm
           onClose={() => setShowWishForm(false)}
-          onWishCreated={fetchWishes}
+          onWishCreated={() => {/* refetch wishes */}}
         />
       )}
-
-      {showMusicNotice && (
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 animate-fadeIn">
-          <div className="bg-gradient-to-r from-blue-500/20 to-purple-500/20 border border-blue-500/50 rounded-lg p-4 backdrop-blur-sm">
-            <p className="text-gray-300 text-sm">🎵 Music profile is under maintenance</p>
-          </div>
-        </div>
-      )}
-    </>
+    </div>
   );
 }
+
+/* 
+Tambahkan ke src/index.css (atau tailwind.css):
+
+@keyframes blobFloat1 {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-12px) scale(1.03); }
+}
+@keyframes blobFloat2 {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(16px) scale(1.04); }
+}
+.animate-\[blobFloat1_12s_ease-in-out_infinite\] {
+  animation: blobFloat1 12s ease-in-out infinite;
+}
+.animate-\[blobFloat2_14s_ease-in-out_infinite\] {
+  animation: blobFloat2 14s ease-in-out infinite;
+}
+*/

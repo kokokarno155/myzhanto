@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, Sparkles, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Footer from '../components/Footer';
 import { getJakartaISOString } from '../utils/dateUtils';
-import { formatDate } from '../utils/formatDate';
 
 interface Wish {
   id: string;
@@ -22,21 +21,11 @@ interface Wish {
   }[];
 }
 
-interface WishAnalytics {
-  view_count: number;
-  cities: Record<string, number>;
-  ips?: Record<string, any>;
-}
-
 export default function WishDetails() {
   const { maskedId } = useParams();
   const [wish, setWish] = useState<Wish | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [analytics, setAnalytics] = useState<{ view_count: number; cities: Record<string, number> }>({ 
-    view_count: 0, 
-    cities: {} 
-  });
   const [comment, setComment] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -74,15 +63,15 @@ export default function WishDetails() {
         try {
           const response = await fetch('https://ipapi.co/json/');
           ipData = await response.json();
-          
+
           if (!ipData.ip || !ipData.city) {
             throw new Error('Invalid IP data');
           }
         } catch (e) {
           console.error('IP lookup error:', e);
-          ipData = { 
-            city: 'unknown', 
-            ip: 'unknown' 
+          ipData = {
+            city: 'unknown',
+            ip: 'unknown'
           };
         }
 
@@ -123,10 +112,6 @@ export default function WishDetails() {
           ...updatedWish,
           comments: updatedWish.comments || []
         });
-        setAnalytics({
-          view_count: updatedWish.view_count || 0,
-          cities: updatedWish.view_cities || {}
-        });
       } catch (err) {
         console.error('Error:', err);
         setError(err instanceof Error ? err.message : 'Failed to load wish');
@@ -138,21 +123,9 @@ export default function WishDetails() {
     fetchWishAndUpdateAnalytics();
   }, [maskedId]); // Only run once when maskedId changes
 
+  // Helper for censored name (needed for displayName)
   const formatCensoredName = (name: string) => {
     return name.split(' ').map(word => `${word[0]}.`).join(' ');
-  };
-
-  const formatDateTime = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleString('en-US', {
-      timeZone: 'Asia/Jakarta',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    });
   };
 
   const displayName = wish?.display_name_type === 'anonymous'
@@ -163,7 +136,7 @@ export default function WishDetails() {
 
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     const admin = JSON.parse(localStorage.getItem('admin') || '{}');
     if (!admin.id) return;
 
@@ -194,22 +167,30 @@ export default function WishDetails() {
 
   if (loading) {
     return (
-      <div className="w-full min-h-screen flex flex-col justify-between">
-        <div className="w-full max-w-4xl mx-auto px-4 py-8">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 text-gray-400 hover:text-white mb-8 transition-colors"
-          >
-            <ArrowLeft size={20} />
-            <span>Back to Home</span>
-          </Link>
-
+      <div className="w-full min-h-screen flex flex-col justify-between bg-[#f6faff] dark:bg-[#181825] relative overflow-hidden">
+        {/* Yapping blobs and emoji background */}
+        <YappingBackground />
+        <div className="w-full max-w-4xl mx-auto px-4 py-8 z-10 relative">
+          <div className="w-full flex justify-center">
+            <Link
+              to="/"
+              className={`inline-flex items-center gap-2 px-5 py-2 rounded-lg border transition-colors font-bold text-lg mb-8 mt-2 shadow-none focus:outline-none focus:ring-2 focus:ring-[#f9e2af]/40
+                ${
+                  // Theme adaptive
+                  'border-[#f9e2af] text-[#232634] bg-[#f9e2af]/80 hover:bg-[#fab387]/80 hover:border-[#fab387] dark:border-[#f9e2af]/60 dark:text-[#f9e2af] dark:bg-transparent dark:hover:bg-[#f9e2af]/10'
+                }
+              `}
+            >
+              <ArrowLeft size={20} />
+              <span className="font-bold">Back to Home</span>
+            </Link>
+          </div>
           <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
             <div className="relative">
-              <Sparkles className="text-blue-400 animate-pulse" size={48} />
-              <Loader2 className="absolute inset-0 animate-spin text-purple-400" size={48} />
+              <span className="text-5xl animate-bounce">😛</span>
+              <Loader2 className="absolute inset-0 animate-spin text-[#b4befe] opacity-60" size={48} />
             </div>
-            <p className="text-gray-400 animate-pulse">Loading wish details...</p>
+            <p className="text-[#a6adc8] animate-pulse font-semibold">Loading yapping bubble...</p>
           </div>
         </div>
         <Footer />
@@ -219,18 +200,25 @@ export default function WishDetails() {
 
   if (error) {
     return (
-      <div className="w-full min-h-screen flex flex-col justify-between">
-        <div className="w-full max-w-4xl mx-auto px-4 py-8">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 text-gray-400 hover:text-white mb-8 transition-colors"
-          >
-            <ArrowLeft size={20} />
-            <span>Back to Home</span>
-          </Link>
-
-          <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-6 text-center">
-            <p className="text-red-400">{error}</p>
+      <div className="w-full min-h-screen flex flex-col justify-between bg-[#f6faff] dark:bg-[#181825] relative overflow-hidden">
+        <YappingBackground />
+        <div className="w-full max-w-4xl mx-auto px-4 py-8 z-10 relative">
+          <div className="w-full flex justify-center">
+            <Link
+              to="/"
+              className={`inline-flex items-center gap-2 px-5 py-2 rounded-lg border transition-colors font-bold text-lg mb-8 mt-2 shadow-none focus:outline-none focus:ring-2 focus:ring-[#f9e2af]/40
+                ${
+                  // Theme adaptive
+                  'border-[#f9e2af] text-[#232634] bg-[#f9e2af]/80 hover:bg-[#fab387]/80 hover:border-[#fab387] dark:border-[#f9e2af]/60 dark:text-[#f9e2af] dark:bg-transparent dark:hover:bg-[#f9e2af]/10'
+                }
+              `}
+            >
+              <ArrowLeft size={20} />
+              <span className="font-bold">Back to Home</span>
+            </Link>
+          </div>
+          <div className="bg-[#fff0] dark:bg-[#232634]/80 rounded-2xl p-8 text-center shadow-xl border border-[#fab387]/20">
+            <p className="text-[#f38ba8] text-lg font-bold">{error}</p>
           </div>
         </div>
         <Footer />
@@ -240,18 +228,25 @@ export default function WishDetails() {
 
   if (!wish) {
     return (
-      <div className="w-full min-h-screen flex flex-col justify-between">
-        <div className="w-full max-w-4xl mx-auto px-4 py-8">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 text-gray-400 hover:text-white mb-8 transition-colors"
-          >
-            <ArrowLeft size={20} />
-            <span>Back to Home</span>
-          </Link>
-
-          <div className="bg-gray-900 rounded-xl p-6 text-center">
-            <p className="text-gray-400">Wish not found</p>
+      <div className="w-full min-h-screen flex flex-col justify-between bg-[#f6faff] dark:bg-[#181825] relative overflow-hidden">
+        <YappingBackground />
+        <div className="w-full max-w-4xl mx-auto px-4 py-8 z-10 relative">
+          <div className="w-full flex justify-center">
+            <Link
+              to="/"
+              className={`inline-flex items-center gap-2 px-5 py-2 rounded-lg border transition-colors font-bold text-lg mb-8 mt-2 shadow-none focus:outline-none focus:ring-2 focus:ring-[#f9e2af]/40
+                ${
+                  // Theme adaptive
+                  'border-[#f9e2af] text-[#232634] bg-[#f9e2af]/80 hover:bg-[#fab387]/80 hover:border-[#fab387] dark:border-[#f9e2af]/60 dark:text-[#f9e2af] dark:bg-transparent dark:hover:bg-[#f9e2af]/10'
+                }
+              `}
+            >
+              <ArrowLeft size={20} />
+              <span className="font-bold">Back to Home</span>
+            </Link>
+          </div>
+          <div className="bg-[#fff0] dark:bg-[#232634]/80 rounded-2xl p-8 text-center shadow-xl border border-[#fab387]/20">
+            <p className="text-[#a6adc8]">Wish not found</p>
           </div>
         </div>
         <Footer />
@@ -259,91 +254,59 @@ export default function WishDetails() {
     );
   }
 
+  // Redesigned card
   return (
-    <div className="w-full min-h-screen flex flex-col justify-between">
-      <div className="w-full max-w-4xl mx-auto px-4 py-8">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 text-gray-400 hover:text-white mb-8 transition-colors"
-        >
-          <ArrowLeft size={20} />
-          <span>Back to Home</span>
-        </Link>
-
-        <div className="bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-xl p-8 backdrop-blur-sm border border-gray-800">
-          <div className="flex items-center gap-3 mb-6">
-            <Sparkles className="text-yellow-400" size={32} />
-            <h2 className="text-3xl font-bold">Wish Details</h2>
+    <div className="w-full min-h-screen flex flex-col justify-between bg-[#f6faff] dark:bg-[#181825] relative overflow-hidden">
+      <YappingBackground />
+      <div className="w-full max-w-2xl mx-auto px-2 py-12 z-10 relative flex flex-col items-center">
+        <div className="w-full flex justify-center">
+          <Link
+            to="/"
+            className={`inline-flex items-center gap-2 px-5 py-2 rounded-lg border transition-colors font-bold text-lg mb-8 mt-2 shadow-none focus:outline-none focus:ring-2 focus:ring-[#f9e2af]/40
+              ${
+                // Theme adaptive
+                'border-[#f9e2af] text-[#232634] bg-[#f9e2af]/80 hover:bg-[#fab387]/80 hover:border-[#fab387] dark:border-[#f9e2af]/60 dark:text-[#f9e2af] dark:bg-transparent dark:hover:bg-[#f9e2af]/10'
+              }
+            `}
+          >
+            <ArrowLeft size={20} />
+            <span className="font-bold">Back to Home</span>
+          </Link>
+        </div>
+        <div className="rounded-3xl bg-white/80 dark:bg-[#232634]/90 shadow-2xl border border-[#f9e2af]/40 px-6 py-10 md:px-12 md:py-12 flex flex-col items-center relative" style={{ minWidth: 320 }}>
+          {/* Star and emoji */}
+          <div className="absolute -top-8 left-8 flex items-center gap-2">
+            <span className="text-4xl drop-shadow-lg">⭐</span>
+            <span className="text-2xl drop-shadow-lg">😛</span>
           </div>
-
-          <div className="space-y-6">
-            <div>
-              <h3 className="text-lg text-gray-400 mb-2">From</h3>
-              <p className="text-xl font-semibold">{displayName}</p>
+          {/* Yapping emoji blob */}
+          <span className="absolute -bottom-10 right-8 text-5xl opacity-80 animate-wiggle">😜</span>
+          <span className="absolute -top-10 right-16 text-4xl opacity-60 animate-bounce">😝</span>
+          <span className="absolute bottom-8 left-4 text-3xl opacity-70 animate-spin-slow">😛</span>
+          {/* Card content */}
+          <div className="flex flex-col items-center gap-2 w-full">
+            {/* Title */}
+            <h2 className="text-2xl md:text-3xl font-extrabold text-[#232634] dark:text-[#f5e0dc] text-center mb-2 tracking-tight">Yapping bubble</h2>
+            {/* From */}
+            <div className="text-base text-[#6c6f85] dark:text-[#a6adc8] font-semibold mb-1 flex items-center gap-2">
+              <span>From</span>
+              <span className="text-lg font-bold text-[#fab387] dark:text-[#f9e2af]">{displayName}</span>
             </div>
-
-            <div>
-              <h3 className="text-lg text-gray-400 mb-2">Wish</h3>
-              <p className="text-xl leading-relaxed">{wish.content}</p>
+            {/* Bloop label */}
+            <div className="text-base text-[#a6adc8] dark:text-[#fab387] font-semibold mb-1 mt-2">Bloop</div>
+            {/* Wish content */}
+            <div className="text-2xl md:text-3xl font-extrabold text-[#232634] dark:text-[#f5e0dc] text-center mb-2" style={{ wordBreak: 'break-word', maxWidth: 360 }}>
+              {wish.content}
             </div>
-
-            <div>
-              <h3 className="text-lg text-gray-400 mb-2">Made on</h3>
-              <p className="text-gray-300">
-                {new Date(wish.created_at).toLocaleDateString('en-US', {
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric'
-                })}
-              </p>
-            </div>
-
-            {/* Analytics section - Only visible to admin */}
-            {isAdmin && (
-              <div className="mt-6 p-4 bg-gray-800/50 rounded-lg">
-                <h3 className="text-lg font-semibold mb-2">Analytics</h3>
-                <p className="text-gray-300">Views: {analytics.view_count}</p>
-                {Object.keys(analytics.cities).length > 0 && (
-                  <div className="mt-2">
-                    <p className="text-gray-400 mb-1">Cities:</p>
-                    <div className="space-y-1">
-                      {Object.entries(analytics.cities)
-                        .sort(([,a], [,b]) => b - a) // Sort by count in descending order
-                        .map(([city, count]) => (
-                          <p key={city} className="text-gray-300 text-sm">
-                            {city}: {count}
-                          </p>
-                        ))}
-                    </div>
-                  </div>
-                )}
-                <div>
-                  <h4 className="font-semibold mb-2">IP Addresses:</h4>
-                  <div className="space-y-2">
-                    {Object.entries(wish.view_ips || {}).map(([ip, data]: [string, any]) => (
-                      <div key={ip} className="bg-gray-700/50 p-2 rounded">
-                        <div className="flex justify-between text-sm">
-                          <span>{ip}</span>
-                          <span className="text-gray-400">{data.count} visits</span>
-                        </div>
-                        <div className="text-xs text-gray-500 mt-1">
-                          <div>Last visit: {formatDateTime(data.last_visit)}</div>
-                          <div>Cities: {data.cities?.join(', ')}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
+            {/* Date */}
+            <div className="text-base text-[#6c6f85] dark:text-[#a6adc8] mt-2">Made on <span className="font-bold text-[#232634] dark:text-[#f9e2af]">{new Date(wish.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span></div>
           </div>
         </div>
-
-        {/* Comments section - Only show if there are comments or user is admin */}
+        {/* Comments and analytics (optional, can be restyled if needed) */}
         {((wish?.comments ?? []).length > 0 || isAdmin) && (
           <div className="mt-8 border-t border-gray-700 pt-6">
-            <h3 className="text-xl font-semibold mb-4">Comments</h3>
-            
+            <h3 className="text-xl font-semibold mb-4">Blabber bubble</h3>
+
             {isAdmin && (
               <form onSubmit={handleAddComment} className="mb-6">
                 <textarea
@@ -370,7 +333,7 @@ export default function WishDetails() {
                     <div className="flex justify-between items-start mb-2">
                       <span className="font-medium text-blue-400">{comment.admin_name}</span>
                       <span className="text-sm text-gray-400">
-                        {formatDate(comment.created_at)}
+                        {new Date(comment.created_at).toLocaleString('en-US', { timeZone: 'Asia/Jakarta' })}
                       </span>
                     </div>
                     <p className="text-gray-300">{comment.text}</p>
@@ -388,5 +351,25 @@ export default function WishDetails() {
       </div>
       <Footer />
     </div>
+  );
+}
+
+// YappingBackground: fun pastel blobs, stars, and emoji
+function YappingBackground() {
+  return (
+    <>
+      {/* Blobs and pastel shapes */}
+      <svg className="absolute -top-24 -left-16 w-[320px] h-[180px] md:w-[520px] md:h-[340px] opacity-40 z-0" viewBox="0 0 520 340" fill="none"><ellipse cx="260" cy="170" rx="240" ry="120" fill="#b4befe" /></svg>
+      <svg className="absolute -bottom-16 -right-10 w-[220px] h-[100px] md:w-[400px] md:h-[200px] opacity-30 z-0" viewBox="0 0 400 200" fill="none"><ellipse cx="200" cy="100" rx="180" ry="80" fill="#a6e3a1" /></svg>
+      {/* Absurd emoji blobs */}
+      <span className="absolute top-24 left-10 text-5xl opacity-60 animate-wiggle">😛</span>
+      <span className="absolute bottom-32 right-24 text-4xl opacity-50 animate-bounce">😜</span>
+      <span className="absolute top-1/3 right-1/4 text-3xl opacity-40 animate-spin-slow">😝</span>
+      {/* Pastel stars */}
+      <svg className="absolute top-10 right-1/3 w-8 h-8 z-0" viewBox="0 0 48 48" fill="none"><polygon points="24,4 29,18 44,18 32,28 36,44 24,35 12,44 16,28 4,18 19,18" fill="#f9e2af"/></svg>
+      <svg className="absolute bottom-10 left-1/4 w-6 h-6 z-0" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="16" fill="#f38ba8"/></svg>
+      <svg className="absolute top-1/4 left-1/2 w-4 h-4 z-0" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#89b4fa"/></svg>
+      <svg className="absolute bottom-1/4 right-1/2 w-4 h-4 z-0" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="12" fill="#fab387"/></svg>
+    </>
   );
 }
