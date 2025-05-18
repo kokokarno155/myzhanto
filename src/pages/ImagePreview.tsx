@@ -57,9 +57,19 @@ export default function ImagePreview() {
   }, [id]);
 
   return (
-    <div>
-      <div className="max-w-4xl mx-auto mt-20">
-        <Link to={id ? `/story/${btoa(id)}` : "/story"} className="text-blue-400 hover:underline">
+    <div className="relative min-h-screen flex flex-col items-center justify-center bg-[#f6faff] dark:bg-[#181825] overflow-hidden">
+      {/* Playful, theme-adaptive blob background */}
+      {pictureUrl && (
+        <>
+          {document.documentElement.classList.contains('dark') ? (
+            <svg className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[300px] opacity-30 z-0 animate-blob-float" viewBox="0 0 600 300" fill="none"><ellipse cx="300" cy="150" rx="280" ry="110" fill="#b4befe" /></svg>
+          ) : (
+            <svg className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[300px] opacity-30 z-0 animate-blob-float" viewBox="0 0 600 300" fill="none"><ellipse cx="300" cy="150" rx="280" ry="110" fill="#f9e2af" /></svg>
+          )}
+        </>
+      )}
+      <div className="max-w-4xl mx-auto mt-20 w-full flex flex-col items-center z-10">
+        <Link to={id ? `/story/${btoa(id)}` : "/story"} className="text-blue-400 hover:underline mb-6 font-bold text-lg">
           Back to Story
         </Link>
         {error ? (
@@ -68,10 +78,18 @@ export default function ImagePreview() {
           <img
             src={pictureUrl}
             alt="Full Preview"
-            className="w-full h-auto object-contain mt-4 rounded-xl"
+            className="w-full max-w-2xl h-auto object-contain mt-4 rounded-3xl shadow-2xl border-4 border-white/30"
+            style={{ background: 'rgba(255,255,255,0.7)' }}
           />
         ) : (
-          <p className="text-gray-400 mt-4">Loading image preview...</p>
+          <div className="flex flex-col items-center justify-center mt-12">
+            <span className="text-5xl animate-bounce mb-2">🖼️</span>
+            <div className="w-40 h-40 rounded-3xl bg-gradient-to-br from-[#b4befe]/30 to-[#f9e2af]/30 dark:from-[#b4befe]/40 dark:to-[#a6e3a1]/30 animate-pulse flex items-center justify-center relative overflow-hidden">
+              <div className="absolute inset-0 animate-shine rounded-3xl" style={{background: 'linear-gradient(90deg, #fff0 0%, #fff8 50%, #fff0 100%)', backgroundSize: '200px 100%'}} />
+              <span className="text-3xl opacity-60 animate-spin-slow">🖼️</span>
+            </div>
+            <span className="text-[#a6adc8] dark:text-[#fab387] animate-pulse font-semibold text-sm mt-2">Loading image preview...</span>
+          </div>
         )}
       </div>
       <Footer />

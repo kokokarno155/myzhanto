@@ -93,3 +93,39 @@ html, body {
   transform: translateY(-10px);
   transition: opacity 300ms, transform 300ms;
 }
+
+@keyframes shine {
+  0% { background-position: -200px 0; }
+  100% { background-position: 200px 0; }
+}
+.animate-shine {
+  background: linear-gradient(90deg, #fff0 0%, #fff8 50%, #fff0 100%);
+  background-size: 200px 100%;
+  animation: shine 1.5s linear infinite;
+}
+.shadow-glass {
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15), 0 4px 24px 0 rgba(80, 150, 255, 0.15);
+}
+
+@keyframes blob-float {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(10px, 15px) scale(1.02); }
+}
+
+@keyframes blob-float-slow {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-15px, 10px) scale(1.01); }
+}
+
+.animate-blob-float {
+  animation: blob-float 8s ease-in-out infinite;
+}
+
+.animate-blob-float-slow {
+  animation: blob-float-slow 12s ease-in-out infinite;
+}
+
+@keyframes cloudDrift {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(60px); }
+}

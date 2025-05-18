@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import Profile from './components/Profile';
 import Interests from './pages/Interests';
 import Story from './pages/Story';
@@ -8,90 +8,63 @@ import Challenges from './pages/Challenges';
 import WishDetails from './pages/WishDetails';
 import AdminLogin from './pages/AdminLogin';
 import CreateStory from './pages/CreateStory';
-import { Home, LogOut } from 'lucide-react';
-import { supabase } from './lib/supabase';
 import ImagePreview from './pages/ImagePreview';
 
-// Create a type for the window object with __INITIAL_STATE__
-declare global {
-  interface Window {
-    __INITIAL_STATE__?: any;
-  }
-}
-
 function App() {
-  const initialState = typeof window !== 'undefined' 
-    ? window.__INITIAL_STATE__ || { isAdmin: false, profile: null }
-    : { isAdmin: false, profile: null };
-
-  const [isAdmin, setIsAdmin] = React.useState(initialState.isAdmin);
+  const [dark, setDark] = React.useState(true); // Default to dark mode
 
   React.useEffect(() => {
-    const admin = localStorage.getItem('admin');
-    if (admin) {
-      setIsAdmin(true);
+    if (dark) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
     }
-  }, []);
-
-  const handleLogout = async () => {
-    const admin = JSON.parse(localStorage.getItem('admin') || '{}');
-    if (admin.id) {
-      console.log('Logging out admin with id:', admin.id);
-      const { error } = await supabase
-        .from('admins')
-        .update({ session_active: false })
-        .eq('id', admin.id);
-
-      if (error) {
-        console.error('Error updating session:', error);
-        return;
-      }
-    }
-    localStorage.removeItem('admin');
-    setIsAdmin(false);
-    window.location.href = '/';
-  };
+  }, [dark]);
 
   return (
-    <div className="min-h-screen bg-black text-white">
-      <header className="fixed top-0 w-full bg-black border-b border-gray-800 z-50">
-        <div className="container mx-auto px-4 py-3 flex justify-between items-center">
-          <h1 className="text-2xl font-bold">Zhanto</h1>
-          <div className="flex items-center gap-4">
-            <Link
-              to="/"
-              className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors"
-            >
-              <Home size={20} />
-              <span>Home</span>
-            </Link>
-            {isAdmin && (
-              <button
-                onClick={handleLogout}
-                className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors"
-              >
-                <LogOut size={20} />
-                <span>Logout</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <main className="container mx-auto px-4 pt-20 pb-32">
+    <div className="relative min-h-screen w-full font-sans transition-colors bg-latte-base dark:bg-mocha-base overflow-hidden">
+      {/* Global dark/light mode switch */}
+      <div className="fixed top-6 right-8 z-50">
+        <label className="relative inline-flex items-center cursor-pointer w-16 h-9">
+          <input
+            type="checkbox"
+            checked={dark}
+            onChange={() => setDark(!dark)}
+            className="sr-only peer"
+            aria-label="Toggle dark mode"
+          />
+          <span
+            className={`absolute inset-0 rounded-full transition-colors duration-300 border border-white/20 ${dark ? 'bg-[#232634]' : 'bg-[#f9e2af]'}`}
+            style={{ boxShadow: '0 2px 8px 0 rgba(0,0,0,0.10)' }}
+          />
+          {dark
+            ? <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#fab387] text-xl pointer-events-none">🌙</span>
+            : <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[#dca561] text-xl pointer-events-none">☀️</span>
+          }
+          <span
+            className={`
+              absolute top-1 left-1 h-7 w-7 rounded-full shadow transition-transform duration-300
+              ${dark ? 'translate-x-7 bg-[#181825]' : 'translate-x-1 bg-white'}
+            `}
+            style={{ zIndex: 1 }}
+          />
+        </label>
+      </div>
+      {/* Main content */}
+      <div className="relative z-10">
         <Routes>
-          <Route path="/" element={<Profile />} />
-          <Route path="/interests" element={<Interests />} />
+          <Route path="/" element={<Profile dark={dark} setDark={setDark} />} />
+          <Route path="/interests" element={<Interests dark={dark} />} />
           <Route path="/story" element={<Story />} />
           <Route path="/story/:maskedId" element={<StoryDetails />} />
           <Route path="/challenges" element={<Challenges />} />
           <Route path="/wish/:maskedId" element={<WishDetails />} />
           <Route path="/admin-login" element={<AdminLogin />} />
-          <Route path="/admin/login" element={<AdminLogin />} /> {/* Keep this as fallback */}
+          <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin/create-story" element={<CreateStory />} />
           <Route path="/preview/:id" element={<ImagePreview />} />
         </Routes>
-      </main>
+      </div>
     </div>
   );
 }

@@ -11,7 +11,9 @@ interface WishBubbleProps {
   resetTrigger?: number; // NEW: trigger to reset position
 }
 
-export default function WishBubble({ id, content, authorName, displayType, resetTrigger }: WishBubbleProps) {
+export default function WishBubble({
+  id, content, authorName, displayType, timestamp, resetTrigger, dark, hideAvatar
+}: WishBubbleProps & { dark?: boolean; hideAvatar?: boolean }) {
   const navigate = useNavigate();
   const bubbleRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -141,6 +143,14 @@ export default function WishBubble({ id, content, authorName, displayType, reset
     return () => window.removeEventListener('resize', handleResizeEvent);
   }, [position]);
 
+  // Pilih warna bubble dan font sesuai theme
+  const bubbleGradient = dark
+    ? "from-[#b4befe]/60 to-[#a6e3a1]/60"
+    : "from-[#f2cdcd]/70 to-[#a6e3a1]/60";
+  const textColor = dark ? "text-white" : "text-[#232634]";
+  const subTextColor = dark ? "text-gray-300" : "text-[#6c6f85]";
+  const borderColor = dark ? "border-white/30" : "border-[#e0bfcf]";
+
   const transform = `translate(${position.x}px, ${position.y}px) scale(${isDragging ? 1.1 : 1})`;
 
   return (
@@ -158,25 +168,27 @@ export default function WishBubble({ id, content, authorName, displayType, reset
             handleClick();
           }
         }}
-        className={`group relative bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-full p-4 md:p-6 backdrop-blur-sm border border-gray-800 
-          ${isDragging ? 'cursor-grabbing shadow-[0_0_30px_rgba(59,130,246,0.5)]' : 'cursor-grab hover:border-blue-500/50'} 
+        className={`group relative bg-gradient-to-br ${bubbleGradient} rounded-full p-4 md:p-6 backdrop-blur-lg ${borderColor} shadow-bubble
+          ${isDragging ? 'cursor-grabbing shadow-[0_0_30px_rgba(59,130,246,0.5)]' : 'cursor-grab hover:border-blue-500/50'}
           transition-all duration-300 overflow-hidden flex flex-col items-center w-36 h-36 md:w-48 md:h-48 justify-center select-none touch-none`}
         style={{
           transform,
           zIndex: isDragging ? 50 : 'auto',
+          boxShadow: '0 8px 32px 0 rgba(31, 38, 135, 0.15), 0 4px 24px 0 rgba(80, 150, 255, 0.15)'
         }}
       >
         <div className="absolute inset-0 bg-gradient-to-br from-transparent to-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity rounded-full" />
-        
         <div className="relative text-center">
+          {/* Hapus avatar/icon, hanya nama dan wish */}
           <div className="flex items-center justify-center gap-2 mb-3">
-            <div className="bg-gray-800 p-1.5 rounded-full">
-              <User className="text-gray-400 group-hover:text-blue-400 transition-colors" size={16} />
-            </div>
-            <span className="font-medium text-sm">{displayName}</span>
+            {!hideAvatar && (
+              <div className={`bg-gray-800 p-1.5 rounded-full ${textColor}`}>
+                <User className={`group-hover:text-blue-400 transition-colors ${textColor}`} size={16} />
+              </div>
+            )}
+            <span className={`font-medium text-lg ${textColor}`}>{displayName}</span>
           </div>
-          
-          <p className="text-gray-300 text-xs md:text-sm line-clamp-2">
+          <p className={`text-base md:text-lg line-clamp-2 ${subTextColor}`}>
             {content}
           </p>
         </div>
