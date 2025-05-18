@@ -1,5 +1,5 @@
 [build]
-  command = "corepack enable && corepack prepare yarn@3.6.3 --activate && yarn install --immutable && yarn run netlify:build"
+  command = "npm ci && npm run netlify:build"
   publish = "dist"
   functions = "netlify/functions"
 
@@ -14,6 +14,3 @@
 
 [build.environment]
   NODE_VERSION = "18.17.1"
-  YARN_VERSION = "3.6.3"
-  YARN_ENABLE_IMMUTABLE_INSTALLS = "true"
-  NETLIFY_USE_YARN = "true"
