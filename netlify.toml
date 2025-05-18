@@ -1,16 +1,8 @@
 [build]
-  command = "npm ci && npm run netlify:build"
+  command = "npm run build"
   publish = "dist"
-  functions = "netlify/functions"
 
 [[redirects]]
   from = "/*"
-  to = "/.netlify/functions/server"
+  to = "/index.html"
   status = 200
-
-[functions]
-  node_bundler = "esbuild"
-  external_node_modules = ["react-dom/server", "react-router-dom/server"]
-
-[build.environment]
-  NODE_VERSION = "18.17.1"
