@@ -1,5 +1,5 @@
 [build]
-  command = "rm -f yarn.lock && npm install && npm run netlify:build"
+  command = "rm -f yarn.lock && yarn install && npm run netlify:build"
   publish = "dist"
   functions = "netlify/functions"
 
@@ -13,5 +13,5 @@
   external_node_modules = ["react-dom/server", "react-router-dom/server"]
 
 [build.environment]
-  NODE_VERSION = "18"
-  NETLIFY_USE_YARN = "false"
+  NODE_VERSION = "18.x"
+  NETLIFY_USE_YARN = "true"
