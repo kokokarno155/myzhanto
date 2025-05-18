@@ -1,5 +1,5 @@
 [build]
-  command = "yarn install --immutable && yarn run netlify:build"
+  command = "yarn set version 3.6.3 && yarn install --immutable && yarn run netlify:build"
   publish = "dist"
   functions = "netlify/functions"
 
