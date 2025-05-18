@@ -1,5 +1,5 @@
 [build]
-  command = "npm run netlify:build"
+  command = "rm -f yarn.lock && npm install && npm run netlify:build"
   publish = "dist"
   functions = "netlify/functions"
 
