@@ -13,5 +13,5 @@
   external_node_modules = ["react-dom/server", "react-router-dom/server"]
 
 [build.environment]
-  NODE_VERSION = "18.x"
+  NODE_VERSION = "18.17.1"
   NETLIFY_USE_YARN = "true"
