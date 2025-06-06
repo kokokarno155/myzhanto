@@ -6,12 +6,10 @@ import { Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Blobs from './Blobs';
 
-export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v: boolean) => void }) {
-  const [showWishForm, setShowWishForm] = useState(false);
+export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v: boolean) => void }) {  const [showWishForm, setShowWishForm] = useState(false);
   const [wishes, setWishes] = useState<any[]>([]);
   const [bubblePositions, setBubblePositions] = useState<{ left: string; top: string; z: number }[]>([]);
   const [search, setSearch] = useState('');
-  const [showSpotifyPopup, setShowSpotifyPopup] = useState(false);
 
   // Cek apakah admin login
   const [isAdmin, setIsAdmin] = useState(false);
@@ -155,17 +153,10 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" className={`transition-colors ${dark ? 'text-white' : 'text-[#232634]'}`}> <path d="M19 0h-14c-2.76 0-5 2.24-5 5v14c0 2.76 2.24 5 5 5h14c2.76 0 5-2.24 5-5v-14c0-2.76-2.24-5-5-5zm-11.75 20h-3v-10h3v10zm-1.5-11.25c-.97 0-1.75-.78-1.75-1.75s.78-1.75 1.75-1.75 1.75.78 1.75 1.75-.78 1.75-1.75 1.75zm15.25 11.25h-3v-5.5c0-1.32-.03-3-1.83-3-1.83 0-2.11 1.43-2.11 2.9v5.6h-3v-10h2.89v1.36h.04c.4-.75 1.37-1.54 2.82-1.54 3.01 0 3.57 1.98 3.57 4.56v5.62z" fill="currentColor"/></svg>
           </a>
           {/* Spotify (music) */}
-          <button type="button" title="Spotify" className="group focus:outline-none" onClick={() => setShowSpotifyPopup(true)}>
+          <a href="/playlists" title="Spotify" className="group focus:outline-none">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" className={`transition-colors ${dark ? 'text-white' : 'text-[#232634]'}`}> <circle cx="12" cy="12" r="10" fill={dark ? '#232634' : '#b4befe'} /><path d="M17.25 16.13a.75.75 0 0 1-1.03.23c-2.82-1.73-6.39-2.12-10.6-1.15a.75.75 0 1 1-.33-1.46c4.56-1.04 8.5-.6 11.6 1.25.36.22.47.69.23 1.03Zm1.5-2.75a.94.94 0 0 1-1.29.29c-3.23-2-8.16-2.6-11.97-1.41a.94.94 0 1 1-.56-1.8c4.23-1.32 9.6-.67 13.23 1.59.44.27.57.85.29 1.29Zm.13-2.81C15.1 8.2 8.9 8.01 6.02 8.8a1.13 1.13 0 1 1-.54-2.2c3.36-.82 10.13-.6 13.02 2.01a1.13 1.13 0 0 1-1.62 1.76Z" fill={dark ? '#a6e3a1' : '#232634'} /></svg>
-          </button>
+          </a>
         </div>
-        {/* Spotify popup */}
-        {showSpotifyPopup && (
-          <div className="fixed top-24 left-1/2 -translate-x-1/2 bg-[#232634] text-white dark:bg-[#181825] rounded-xl shadow-lg px-6 py-4 z-50 animate-fadeIn border border-[#b4befe] text-center" style={{minWidth:220}}>
-            <div className="mb-2 font-bold text-lg">Not update yet</div>
-            <button className="mt-2 px-4 py-1 rounded bg-[#b4befe] text-[#232634] font-bold hover:bg-[#a6e3a1] transition-all" onClick={() => setShowSpotifyPopup(false)}>Close</button>
-          </div>
-        )}
       </div>
       {/* Menu Cards (responsive, below avatar/greeting) */}
       <div className="flex flex-col md:flex-row gap-6 md:gap-8 mb-12 md:mb-20 z-10 w-full max-w-2xl justify-center items-center">

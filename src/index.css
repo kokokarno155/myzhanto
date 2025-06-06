@@ -129,3 +129,41 @@ html, body {
   0% { transform: translateX(0); }
   100% { transform: translateX(60px); }
 }
+
+@keyframes cloudMove {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(40px); }
+}
+.animate-cloud-move {
+  animation: cloudMove 24s linear infinite alternate;
+}
+@keyframes cloudMove2 {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-40px); }
+}
+.animate-cloud-move2 {
+  animation: cloudMove2 32s linear infinite alternate-reverse;
+}
+@keyframes raindrop {
+  0% { opacity: 0; transform: translateY(-20px); }
+  10% { opacity: 1; }
+  100% { opacity: 0.7; transform: translateY(80px); }
+}
+.animate-raindrop {
+  animation: raindrop 1.8s linear infinite;
+}
+@keyframes sunSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.animate-sun-spin {
+  animation: sunSpin 16s linear infinite;
+}
+@keyframes fall {
+  0% { opacity: 0; transform: translateY(-10px); }
+  10% { opacity: 1; }
+  100% { opacity: 0.7; transform: translateY(60px); }
+}
+.animate-fall {
+  animation: fall 2.5s linear infinite;
+}

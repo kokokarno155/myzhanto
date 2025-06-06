@@ -44,13 +44,15 @@ export default function WishDetails() {
           setError('Invalid wish ID');
           return;
         }
-
         const id = atob(maskedId);
-
+        let selectFields = 'id, content, author_name, display_name_type, created_at, comments';
+        if (isAdmin) {
+          selectFields = '*'; // admin dapat semua kolom
+        }
         // Get current wish data first
         const { data: currentWish, error: fetchError } = await supabase
           .from('wishes')
-          .select('*')
+          .select(selectFields)
           .eq('id', id)
           .single();
 
@@ -75,27 +77,44 @@ export default function WishDetails() {
           };
         }
 
-        // Prepare and send analytics update in a single operation
-        const analyticsUpdate = {
-          view_count: (currentWish.view_count || 0) + 1,
-          view_cities: {
-            ...(currentWish.view_cities || {}),
-            [ipData.city]: ((currentWish.view_cities || {})[ipData.city] || 0) + 1
-          },
-          view_ips: {
-            ...(currentWish.view_ips || {}),
-            [ipData.ip]: {
-              ip: ipData.ip,
-              count: ((currentWish.view_ips || {})[ipData.ip]?.count || 0) + 1,
-              last_visit: getJakartaISOString(),
-              cities: [...new Set([
-                ...((currentWish.view_ips || {})[ipData.ip]?.cities || []),
-                ipData.city
-              ])]
-            }
-          },
-          lastupdatetime: getJakartaISOString()
-        };
+        // Type guard untuk Wish
+        const isWish = (obj: any): obj is Wish => obj && typeof obj === 'object' && 'id' in obj && 'content' in obj;
+        let analyticsUpdate = {};
+        if (isWish(currentWish)) {
+          if (isAdmin) {
+            analyticsUpdate = {
+              view_count: (currentWish.view_count || 0) + 1,
+              view_cities: {
+                ...(currentWish.view_cities || {}),
+                [ipData.city]: ((currentWish.view_cities || {})[ipData.city] || 0) + 1
+              },
+              view_ips: {
+                ...(currentWish.view_ips || {}),
+                [ipData.ip]: {
+                  ip: ipData.ip,
+                  count: ((currentWish.view_ips || {})[ipData.ip]?.count || 0) + 1,
+                  last_visit: getJakartaISOString(),
+                  cities: [...new Set([
+                    ...((currentWish.view_ips || {})[ipData.ip]?.cities || []),
+                    ipData.city
+                  ])]
+                }
+              },
+              lastupdatetime: getJakartaISOString()
+            };
+          } else {
+            analyticsUpdate = {
+              view_count: (currentWish.view_count || 0) + 1,
+              lastupdatetime: getJakartaISOString()
+            };
+          }
+        } else {
+          // Fallback jika currentWish bukan Wish
+          analyticsUpdate = {
+            view_count: 1,
+            lastupdatetime: getJakartaISOString()
+          };
+        }
 
         // Update wish with new analytics in a single call
         const { data: updatedWish, error: updateError } = await supabase

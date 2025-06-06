@@ -9,6 +9,7 @@ import WishDetails from './pages/WishDetails';
 import AdminLogin from './pages/AdminLogin';
 import CreateStory from './pages/CreateStory';
 import ImagePreview from './pages/ImagePreview';
+import Playlists from './pages/Playlists';
 
 function App() {
   const [dark, setDark] = React.useState(true); // Default to dark mode
@@ -63,6 +64,7 @@ function App() {
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin/create-story" element={<CreateStory />} />
           <Route path="/preview/:id" element={<ImagePreview />} />
+          <Route path="/playlists" element={<Playlists />} />
         </Routes>
       </div>
     </div>

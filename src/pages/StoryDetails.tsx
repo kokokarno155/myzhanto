@@ -146,24 +146,28 @@ export default function StoryDetails() {
           return;
         }
         const id = atob(maskedId); // Decode the ID
+        let selectFields = 'id, title, content, made_on, url_links, picture';
+        if (isAdmin) {
+          selectFields = '*'; // admin dapat semua kolom
+        }
         const { data, error } = await supabase
           .from('stories')
-          .select('*')
+          .select(selectFields)
           .eq('id', id)
           .single();
-
         if (error) {
           setError('Failed to fetch story details');
           console.error('Error fetching story:', error);
         } else {
           setStory(data);
-          if (data.picture) {
+          // Type guard: hanya akses picture jika data bertipe object dan punya property picture
+          if (data && typeof data === 'object' && (data as { picture?: string }).picture) {
+            const picture = (data as { picture: string }).picture;
             setIsImageLoading(true);
-            safeConsoleLog('Raw picture path:', data.picture);
-            let filePath = data.picture.replace(/^\/+/, '').replace(/\/{2,}/g, '');
+            safeConsoleLog('Raw picture path:', picture);
+            let filePath = picture.replace(/^\/+/, '').replace(/\/{2,}/g, '');
             // Remove any encoded "\x" patterns and leading "x"
             filePath = filePath.replace(/^\\?x/, '');
-            safeConsoleLog('Cleaned file path:', filePath);
             // Helper to convert hex string to ASCII
             const hexToAscii = (hex: string): string => {
               let str = '';
@@ -189,6 +193,7 @@ export default function StoryDetails() {
             }
             setIsImageLoading(false);
           }
+          setIsImageLoading(false);
         }
       } catch (err) {
         setIsImageLoading(false);
@@ -205,19 +210,23 @@ export default function StoryDetails() {
       
       try {
         const decodedId = atob(maskedId);
+        let selectFields = 'id, title, content, made_on, url_links, picture';
+        if (isAdmin) {
+          selectFields = '*';
+        }
         const { data: currentStory, error: fetchError } = await supabase
           .from('stories')
-          .select('*')
+          .select(selectFields)
           .eq('id', decodedId)
           .single();
-    
+
         if (fetchError || !currentStory) {
           setError('Failed to fetch story');
           return;
         }
         
         setStory(currentStory);
-    
+
         // Get IP data with retry mechanism
         let ipData;
         try {
@@ -236,9 +245,9 @@ export default function StoryDetails() {
             ip: 'unknown'
           };
         }
-    
+
         await updateAnalyticsAndTimestamp(decodedId, { ipData });
-    
+
       } catch (err) {
         console.error('Error in fetchStoryAndUpdateAnalytics:', err);
         setError('Failed to update analytics');
