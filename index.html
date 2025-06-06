@@ -9,6 +9,176 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Three.js + Vanta -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r121/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanta/0.5.21/vanta.clouds.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanta/0.5.21/vanta.halo.min.js"></script>
+    <!-- Particles.js untuk rain/snow/fog/storm/night -->
+    <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+    <script>
+      let currentEffect;
+      function destroyCurrent() {
+        // Vanta
+        if (currentEffect && currentEffect.destroy) {
+          currentEffect.destroy();
+          currentEffect = null;
+        }
+        // Particles.js
+        if (window.pJSDom && window.pJSDom.length) {
+          window.pJSDom.forEach(p => p.pJS.fn.vendors.destroypJS());
+          window.pJSDom = [];
+        }
+      }
+      function initWeather(type) {
+        destroyCurrent();
+        switch(type) {
+          case 'Sunny':
+            currentEffect = window.VANTA.HALO && window.VANTA.HALO({
+              el: "#vanta-bg",
+              backgroundColor: 0xFFF9C4,
+              color:           0xFFD54F,
+              size:            1.2,
+              amplitude:       1.0,
+              wavelength:      30,
+              speed:           0.8
+            });
+            break;
+          case 'Rain':
+            window.particlesJS && particlesJS("vanta-bg", {
+              particles: {
+                number: { value: 200, density: { enable: true, value_area: 800 } },
+                shape:  { type: "line" },
+                line_linked: { enable: false },
+                move: {
+                  direction: "bottom",
+                  speed: 15,
+                  straight: true
+                },
+                opacity: { value: 0.4 },
+                size:    { value: 2 }
+              },
+              interactivity: { events: { onhover: { enable: false }, onclick: { enable: false } } }
+            });
+            break;
+          case 'Snow':
+            window.particlesJS && particlesJS("vanta-bg", {
+              particles: {
+                number: { value: 150, density: { enable: true, value_area: 800 } },
+                shape:  { type: "circle" },
+                move: {
+                  direction: "bottom",
+                  speed: 2,
+                  straight: false
+                },
+                opacity: { value: 0.8 },
+                size:    { value: 3 }
+              },
+              interactivity: { events: { onhover: { enable: false }, onclick: { enable: false } } }
+            });
+            break;
+          case 'Fog/Mist':
+            currentEffect = window.VANTA.CLOUDS && window.VANTA.CLOUDS({
+              el: "#vanta-bg",
+              skyColor:        0xE0E0E0,
+              cloudColor:      0xFFFFFF,
+              cloudShadowColor:0xB0B0B0,
+              fogDensity:      0.95,
+              speed:           0.2
+            });
+            break;
+          case 'Storm/Extreme':
+            window.particlesJS && particlesJS("vanta-bg", {
+              particles: {
+                number: { value: 250, density: { enable: true, value_area: 800 } },
+                shape:  { type: "line" },
+                move: {
+                  direction: "bottom",
+                  speed: 20,
+                  straight: true
+                },
+                opacity: { value: 0.5 },
+                size:    { value: 2 }
+              },
+              interactivity: { events: { onhover: { enable: false }, onclick: { enable: false } } }
+            });
+            // lightning flash
+            setInterval(() => {
+              const bg = document.getElementById("vanta-bg");
+              if (!bg) return;
+              bg.style.backgroundColor = "#FFFFFF";
+              setTimeout(() => bg.style.backgroundColor = "transparent", 100);
+            }, Math.random() * (20000 - 5000) + 5000);
+            break;
+          case 'Night':
+            window.particlesJS && particlesJS("vanta-bg", {
+              particles: {
+                number: { value: 80, density: { enable: true, value_area: 800 } },
+                shape:  { type: "circle" },
+                move: {
+                  direction: "none",
+                  speed: 0.2,
+                  straight: false
+                },
+                opacity: { value: 0.9, random: true },
+                size:    { value: 2, random: true }
+              },
+              interactivity: { events: { onhover: { enable: false }, onclick: { enable: false } } }
+            });
+            break;
+          default:
+            console.warn("Tipe cuaca belum dikenali:", type);
+        }
+      }
+      // Inisialisasi VANTA.CLOUDS jika #vanta-bg ada (SPA)
+      function getVantaThemeOptions() {
+        const isDark = document.documentElement.classList.contains('dark');
+        return {
+          skyColor:    isDark ? 0x1a1f2c : 0xe0f7fa,
+          cloudColor:  isDark ? 0x2e3b4e : 0xffffff,
+          cloudShadowColor: isDark ? 0x000000 : 0xcccccc,
+          fogDensity:  isDark ? 0.7 : 0.2,
+          speed:       isDark ? 1.0 : 0.8
+        };
+      }
+      function initVantaClouds() {
+        if (window.VANTA && document.getElementById('vanta-bg')) {
+          if (!window._vantaInstance) {
+            window._vantaInstance = window.VANTA.CLOUDS({
+              el: "#vanta-bg",
+              mouseControls: true,
+              touchControls: true,
+              gyroControls: false,
+              ...getVantaThemeOptions()
+            });
+          } else {
+            // Update warna jika sudah ada instance
+            window._vantaInstance.setOptions(getVantaThemeOptions());
+          }
+        } else {
+          window._vantaInstance && window._vantaInstance.destroy && window._vantaInstance.destroy();
+          window._vantaInstance = null;
+        }
+      }
+      // Observe SPA route changes
+      const observer = new MutationObserver(() => {
+        if (document.getElementById('vanta-bg')) {
+          initVantaClouds();
+        } else if (window._vantaInstance) {
+          window._vantaInstance.destroy();
+          window._vantaInstance = null;
+        }
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+      // Observe theme changes (classList) on <html>
+      const htmlObserver = new MutationObserver(() => {
+        if (window._vantaInstance) {
+          window._vantaInstance.setOptions(getVantaThemeOptions());
+        }
+      });
+      htmlObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      // Initial call
+      setTimeout(initVantaClouds, 500);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

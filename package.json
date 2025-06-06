@@ -17,9 +17,13 @@
     "compression": "^1.8.0",
     "daisyui": "^5.0.35",
     "express": "^5.1.0",
+    "lottie-web": "^5.13.0",
     "lucide-react": "^0.487.0",
+    "node-fetch": "^3.3.2",
     "react": "^18.2.0",
+    "react-animated-weather": "^4.0.1",
     "react-dom": "^18.2.0",
+    "react-lottie-player": "^2.1.0",
     "react-router-dom": "^6.15.0",
     "typescript": "^5.2.2"
   },
