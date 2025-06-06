@@ -3,11 +3,11 @@
   publish = "dist"
 
 [[redirects]]
-  from = "/*"
-  to = "/index.html"
+  from = "/api/playlistAnalytics"
+  to = "/.netlify/functions/playlistAnalytics"
   status = 200
 
 [[redirects]]
-  from = "/api/playlistAnalytics"
-  to = "/.netlify/functions/playlistAnalytics"
+  from = "/*"
+  to = "/index.html"
   status = 200
