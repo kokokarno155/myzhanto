@@ -1,4 +1,5 @@
 import { Handler } from '@netlify/functions';
+import { createClient } from '@supabase/supabase-js';
 
 // Dummy admin check (ganti dengan validasi sesungguhnya sesuai kebutuhan)
 function isAdmin(event: any) {
@@ -7,15 +8,50 @@ function isAdmin(event: any) {
   return false; // Default: bukan admin
 }
 
-// Simulasi penyimpanan data analytics (ganti dengan logic ke DB/supabase sesuai kebutuhan)
-const analyticsData: any[] = [];
+// Inisialisasi Supabase client
+const supabase = createClient(
+  process.env.VITE_SUPABASE_URL!,
+  process.env.VITE_SUPABASE_ANON_KEY!
+);
 
 const handler: Handler = async (event, context) => {
   if (event.httpMethod === 'POST') {
     try {
       const body = JSON.parse(event.body || '{}');
-      // Simpan ke database di sini (ganti dengan logic asli)
-      analyticsData.push(body);
+      const { link, title, ip, city, timestamp } = body;
+      if (!link || !ip || !city) {
+        return {
+          statusCode: 400,
+          body: JSON.stringify({ success: false, error: 'Missing data' })
+        };
+      }
+      // Cari playlist di DB
+      const { data: current, error: fetchError } = await supabase
+        .from('myplaylist')
+        .select('id, visits')
+        .eq('link', link)
+        .single();
+      if (fetchError || !current) {
+        return {
+          statusCode: 404,
+          body: JSON.stringify({ success: false, error: 'Playlist not found' })
+        };
+      }
+      const visits = current.visits || {};
+      const updatedVisits = {
+        ...visits,
+        [ip]: {
+          ip,
+          city,
+          count: ((visits?.[ip]?.count || 0) + 1),
+          last_visit: timestamp,
+          cities: [...new Set([...(visits?.[ip]?.cities || []), city])]
+        }
+      };
+      await supabase
+        .from('myplaylist')
+        .update({ visits: updatedVisits, lastupdatetime: timestamp })
+        .eq('id', current.id);
       return {
         statusCode: 200,
         body: JSON.stringify({ success: true })
@@ -30,15 +66,24 @@ const handler: Handler = async (event, context) => {
 
   if (event.httpMethod === 'GET') {
     if (!isAdmin(event)) {
+      // Public tidak boleh akses data analytics sama sekali
       return {
         statusCode: 403,
         body: JSON.stringify({ error: 'Forbidden' })
       };
     }
     // Hanya admin bisa akses semua analytics
+    // (opsional: tampilkan seluruh data playlist analytics)
+    const { data, error } = await supabase.from('myplaylist').select('*');
+    if (error) {
+      return {
+        statusCode: 500,
+        body: JSON.stringify({ error: 'Failed to fetch analytics' })
+      };
+    }
     return {
       statusCode: 200,
-      body: JSON.stringify(analyticsData)
+      body: JSON.stringify(data)
     };
   }
 
