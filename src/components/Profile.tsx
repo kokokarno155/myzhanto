@@ -20,21 +20,12 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
   // Fetch wishes (recent, limit 7 for bubbles)
   useEffect(() => {
     const fetchWishes = async () => {
-      const { data, error } = await supabase
-        .from('wishes')
-        .select('*')
-        .or('status.eq.0,status.eq.-1')
-        .order('created_at', { ascending: false })
-        .limit(7);
-
-      if (error) {
-        console.error('Error fetching wishes:', error);
-        return;
-      }
-      if (data) {
+      try {
+        // Try Netlify Function first
+        const res = await fetch('/api/getWishes?offset=0&limit=7&order=created_at.desc');
+        if (!res.ok) throw new Error('Function not available');
+        const data = await res.json();
         setWishes(data);
-
-        // Generate random positions and z-index for each bubble
         setBubblePositions(
           data.map(() => ({
             left: `${Math.random() * 60 + 10}%`,
@@ -42,6 +33,27 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
             z: Math.floor(Math.random() * 10) + 1,
           }))
         );
+      } catch (error) {
+        // Fallback: fetch direct from supabase (for local dev)
+        try {
+          const { data, error: supaError } = await supabase
+            .from('wishes')
+            .select('id, content, created_at, status, author_name, display_name_type')
+            .or('status.eq.0,status.eq.-1')
+            .order('created_at', { ascending: false })
+            .limit(7);
+          if (supaError) throw supaError;
+          setWishes(data || []);
+          setBubblePositions(
+            (data || []).map(() => ({
+              left: `${Math.random() * 60 + 10}%`,
+              top: `${Math.random() * 30 + 55}%`,
+              z: Math.floor(Math.random() * 10) + 1,
+            }))
+          );
+        } catch (err) {
+          console.error('Error fetching wishes:', err);
+        }
       }
     };
     fetchWishes();
@@ -83,22 +95,7 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
   return (
     <div className="relative flex flex-col items-center min-h-screen w-full pt-8 pb-8 md:pt-10 md:pb-10 font-rounded transition-colors bg-[#f6faff] dark:bg-[#181825] overflow-hidden">
       {/* Theme toggle & Logout button */}
-      <div className="fixed top-4 right-4 md:top-6 md:right-8 z-50 flex items-center gap-2">
-        {/* Theme toggle dari App, biarkan kosong di sini jika tidak dipakai */}
-        {/* Jika admin, tampilkan tombol logout */}
-        {isAdmin && (
-          <button
-            onClick={() => {
-              localStorage.removeItem('admin');
-              window.location.reload();
-            }}
-            className="ml-2 px-3 py-1 rounded-lg bg-red-500 hover:bg-red-600 text-white font-bold text-sm shadow transition-all"
-            title="Logout"
-          >
-            Logout
-          </button>
-        )}
-      </div>
+
       {/* Main Blobs Background (mockup style, responsive) */}
       <svg className="absolute -top-24 -left-16 w-[320px] h-[180px] md:w-[520px] md:h-[340px] opacity-60 animate-blob-float z-0" viewBox="0 0 520 340" fill="none" xmlns="http://www.w3.org/2000/svg">
         <ellipse cx="260" cy="170" rx="240" ry="120" fill="#b4befe" />

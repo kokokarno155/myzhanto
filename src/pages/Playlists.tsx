@@ -189,12 +189,47 @@ export default function Playlists() {
 			} catch (e) {
 				ipData = { ip: 'unknown', city: 'unknown' };
 			}
-			const now = getJakartaISOString();
-			// Kirim ke serverless function, tidak expose visits ke frontend
-			await fetch('/api/playlistAnalytics', {
+
+			// Fallback: jika di localhost, update langsung ke Supabase
+			if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+				// Import supabase dinamis agar tidak error SSR
+				const { supabase } = await import('../lib/supabase');
+				const { data: current, error: fetchError } = await supabase
+					.from('myplaylist')
+					.select('id, visits')
+					.eq('link', playlist.link)
+					.single();
+				if (fetchError || !current) return;
+				const visits = current.visits || {};
+				const now = getJakartaISOString();
+				const updatedVisits = {
+					...visits,
+					[ipData.ip]: {
+						ip: ipData.ip,
+						city: ipData.city,
+						count: ((visits?.[ipData.ip]?.count || 0) + 1),
+						last_visit: now,
+						cities: [...new Set([...(visits?.[ipData.ip]?.cities || []), ipData.city])]
+					}
+				};
+				await supabase
+					.from('myplaylist')
+					.update({ visits: updatedVisits, lastupdatetime: now })
+					.eq('id', current.id);
+				return;
+			}
+
+			// Production: kirim analytics ke Netlify Function
+			await fetch('/.netlify/functions/playlistAnalytics', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ link: playlist.link, ip: ipData.ip, city: ipData.city, now }),
+				body: JSON.stringify({
+					link: playlist.link,
+					title: playlist.title,
+					ip: ipData.ip,
+					city: ipData.city,
+					timestamp: getJakartaISOString(),
+				}),
 			});
 		} catch (err) {
 			// Silent fail

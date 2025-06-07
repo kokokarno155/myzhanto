@@ -8,6 +8,16 @@
   status = 200
 
 [[redirects]]
+  from = "/api/getStories"
+  to = "/.netlify/functions/getStories"
+  status = 200
+
+[[redirects]]
+  from = "/api/getWishes"
+  to = "/.netlify/functions/getWishes"
+  status = 200
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200

@@ -52,24 +52,71 @@ export default function Story() {
     const fetchStories = async () => {
       setIsLoading(true);
       try {
-        let query = supabase
-          .from('stories')
-          .select('*', { count: 'exact' })
-          .order('made_on', { ascending: false });
-
-        // Add search filter if there's a search query
-        if (searchQuery) {
-          query = query.or(`title.ilike.%${searchQuery}%,content.ilike.%${searchQuery}%`);
-        }
-
-        const { data, error, count } = await query
-          .range((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE - 1);
-
-        if (error) {
-          console.error('Error fetching stories:', error);
+        if (isAdmin) {
+          // Admin: fetch all columns directly from Supabase
+          let query = supabase
+            .from('stories')
+            .select('*', { count: 'exact' })
+            .order('made_on', { ascending: false });
+          if (searchQuery) {
+            query = query.or(`title.ilike.%${searchQuery}%,content.ilike.%${searchQuery}%`);
+          }
+          const { data, error, count } = await query
+            .range((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE - 1);
+          if (error) {
+            console.error('Error fetching stories:', error);
+          } else {
+            setStories(data);
+            setTotalPages(Math.ceil((count ?? 0) / PAGE_SIZE));
+          }
         } else {
-          setStories(data);
-          setTotalPages(Math.ceil((count ?? 0) / PAGE_SIZE));
+          // Public: fetch via Netlify Function, fallback to Supabase (public columns only)
+          let storiesData = [];
+          let totalCount = 0;
+          try {
+            // Build query params for pagination and search
+            const params = new URLSearchParams();
+            params.set('order', 'made_on.desc');
+            params.set('limit', PAGE_SIZE.toString());
+            params.set('offset', ((currentPage - 1) * PAGE_SIZE).toString());
+            if (searchQuery) {
+              params.set('or', `title.ilike.%${searchQuery}%,content.ilike.%${searchQuery}%`);
+            }
+            const res = await fetch(`/api/getStories?${params.toString()}`);
+            if (!res.ok) throw new Error('Failed to fetch stories');
+            const contentType = res.headers.get('content-type');
+            if (!contentType || !contentType.includes('application/json')) {
+              throw new Error('Not a JSON response');
+            }
+            const result = await res.json();
+            storiesData = result.data || result || [];
+            totalCount = result.count ?? storiesData.length;
+          } catch (e) {
+            // Fallback: fetch direct from Supabase (local dev, only public columns)
+            try {
+              let query = supabase
+                .from('stories')
+                .select('id, title, content, made_on, url_links, picture', { count: 'exact' })
+                .order('made_on', { ascending: false });
+              if (searchQuery) {
+                query = query.or(`title.ilike.%${searchQuery}%,content.ilike.%${searchQuery}%`);
+              }
+              const { data, error, count } = await query
+                .range((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE - 1);
+              if (error) throw error;
+              storiesData = data || [];
+              totalCount = count ?? storiesData.length;
+            } catch (err) {
+              console.error('Error fetching stories (fallback):', err);
+              setStories([]);
+              setTotalPages(1);
+              setIsLoading(false);
+              setIsSearching(false);
+              return;
+            }
+          }
+          setStories(storiesData);
+          setTotalPages(Math.ceil((totalCount ?? 0) / PAGE_SIZE));
         }
       } catch (error) {
         console.error('Error:', error);
@@ -78,14 +125,12 @@ export default function Story() {
         setIsSearching(false);
       }
     };
-
     // Debounce search
     const timeoutId = setTimeout(() => {
       fetchStories();
     }, 300);
-
     return () => clearTimeout(timeoutId);
-  }, [currentPage, searchQuery]);
+  }, [currentPage, searchQuery, isAdmin]);
 
   const handleCreateStory = () => {
     navigate('/admin/create-story');

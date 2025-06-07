@@ -19,6 +19,7 @@ interface Wish {
     created_at: string;
     admin_name: string;
   }[];
+  lastupdatetime?: string; // Tambahan untuk analytics UI
 }
 
 export default function WishDetails() {
@@ -45,20 +46,55 @@ export default function WishDetails() {
           return;
         }
         const id = atob(maskedId);
-        let selectFields = 'id, content, author_name, display_name_type, created_at, comments';
+        let wishData: any = null;
         if (isAdmin) {
-          selectFields = '*'; // admin dapat semua kolom
+          // Admin: fetch langsung ke supabase, semua kolom
+          const { data: currentWish, error: fetchError } = await supabase
+            .from('wishes')
+            .select('*')
+            .eq('id', id)
+            .single();
+          if (fetchError) throw fetchError;
+          wishData = currentWish;
+        } else {
+          // Public: fetch via Netlify Function agar hanya kolom publik
+          let wishDataRaw = null;
+          try {
+            const res = await fetch(`/api/getWishes?id=eq.${id}&limit=1`);
+            if (!res.ok) throw new Error('Failed to fetch wish');
+            // Check if response is JSON, otherwise fallback
+            const contentType = res.headers.get('content-type');
+            if (!contentType || !contentType.includes('application/json')) {
+              throw new Error('Not a JSON response');
+            }
+            const wishes = await res.json();
+            wishDataRaw = wishes && wishes[0] ? wishes[0] : null;
+          } catch (e) {
+            // Fallback ke Supabase langsung (local dev)
+            try {
+              const { data, error } = await supabase
+                .from('wishes')
+                .select('id, content, author_name, display_name_type, created_at, view_count, view_cities')
+                .eq('id', id)
+                .single();
+              if (error) throw error;
+              wishDataRaw = data;
+            } catch (err) {
+              setError('Wish not found');
+              setWish(null);
+              setLoading(false);
+              return;
+            }
+          }
+          wishData = wishDataRaw;
         }
-        // Get current wish data first
-        const { data: currentWish, error: fetchError } = await supabase
-          .from('wishes')
-          .select(selectFields)
-          .eq('id', id)
-          .single();
-
-        if (fetchError) {
-          throw fetchError;
+        if (!wishData) {
+          setError('Wish not found');
+          setWish(null);
+          setLoading(false);
+          return;
         }
+        setWish(wishData);
 
         // Get IP data
         let ipData;
@@ -80,22 +116,22 @@ export default function WishDetails() {
         // Type guard untuk Wish
         const isWish = (obj: any): obj is Wish => obj && typeof obj === 'object' && 'id' in obj && 'content' in obj;
         let analyticsUpdate = {};
-        if (isWish(currentWish)) {
+        if (isWish(wishData)) {
           if (isAdmin) {
             analyticsUpdate = {
-              view_count: (currentWish.view_count || 0) + 1,
+              view_count: (wishData.view_count || 0) + 1,
               view_cities: {
-                ...(currentWish.view_cities || {}),
-                [ipData.city]: ((currentWish.view_cities || {})[ipData.city] || 0) + 1
+                ...(wishData.view_cities || {}),
+                [ipData.city]: ((wishData.view_cities || {})[ipData.city] || 0) + 1
               },
               view_ips: {
-                ...(currentWish.view_ips || {}),
+                ...(wishData.view_ips || {}),
                 [ipData.ip]: {
                   ip: ipData.ip,
-                  count: ((currentWish.view_ips || {})[ipData.ip]?.count || 0) + 1,
+                  count: ((wishData.view_ips || {})[ipData.ip]?.count || 0) + 1,
                   last_visit: getJakartaISOString(),
                   cities: [...new Set([
-                    ...((currentWish.view_ips || {})[ipData.ip]?.cities || []),
+                    ...((wishData.view_ips || {})[ipData.ip]?.cities || []),
                     ipData.city
                   ])]
                 }
@@ -104,7 +140,7 @@ export default function WishDetails() {
             };
           } else {
             analyticsUpdate = {
-              view_count: (currentWish.view_count || 0) + 1,
+              view_count: (wishData.view_count || 0) + 1,
               lastupdatetime: getJakartaISOString()
             };
           }
@@ -321,6 +357,49 @@ export default function WishDetails() {
             <div className="text-base text-[#6c6f85] dark:text-[#a6adc8] mt-2">Made on <span className="font-bold text-[#232634] dark:text-[#f9e2af]">{new Date(wish.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span></div>
           </div>
         </div>
+        {/* Analytics UI for admin */}
+        {isAdmin && wish && (
+          <div className="w-full bg-[#f9e2af]/30 dark:bg-[#b4befe]/10 border border-[#f9e2af] dark:border-[#b4befe] rounded-xl px-4 py-3 mb-6 mt-8 text-[#232634] dark:text-[#f9e2af] shadow-sm">
+            <div className="font-bold text-lg mb-1 flex items-center gap-2">
+              <span>Analytics</span>
+            </div>
+            <div className="flex flex-wrap gap-4 items-center mb-2">
+              <div className="text-base font-semibold">👀 Views: <span className="font-mono">{wish.view_count || 0}</span></div>
+              <div className="text-base font-semibold">🏙️ Cities: <span className="font-mono">{wish.view_cities ? Object.keys(wish.view_cities).length : 0}</span></div>
+              {wish.view_ips && (
+                <div className="text-base font-semibold">📍 IPs: <span className="font-mono">{Object.keys(wish.view_ips).length}</span></div>
+              )}
+            </div>
+            <div className="text-sm mb-1">
+              <span className="font-semibold">City breakdown:</span>
+              <ul className="ml-4 list-disc">
+                {wish.view_cities && Object.entries(wish.view_cities).map(([city, count]) => (
+                  <li key={city}>{city}: <span className="font-mono">{count as number}</span></li>
+                ))}
+              </ul>
+            </div>
+            {wish.view_ips && (
+              <div className="text-sm mb-1">
+                <span className="font-semibold">IP breakdown:</span>
+                <ul className="ml-4 list-disc">
+                  {Object.entries(wish.view_ips)
+                    .sort((a: any, b: any) => {
+                      // Sort descending by last_visit datetime
+                      const dateA = new Date(a[1].last_visit).getTime();
+                      const dateB = new Date(b[1].last_visit).getTime();
+                      return dateB - dateA;
+                    })
+                    .map(([ip, info]: any) => (
+                      <li key={ip}>
+                        <span className="font-mono">{ip}</span> — <span className="font-mono">{info.count}</span> views, last: {info.last_visit}, cities: {Array.isArray(info.cities) ? info.cities.join(', ') : ''}
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
+            <div className="text-xs text-[#6c6f85] dark:text-[#a6adc8] mt-1">Last update: {wish.lastupdatetime ? new Date(wish.lastupdatetime).toLocaleString() : '-'}</div>
+          </div>
+        )}
         {/* Comments and analytics (optional, can be restyled if needed) */}
         {((wish?.comments ?? []).length > 0 || isAdmin) && (
           <div className="mt-8 border-t border-gray-700 pt-6">

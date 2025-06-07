@@ -123,12 +123,14 @@ export default function StoryDetails() {
       }
 
       // Update local state if successful
-      if (data) {
+      if (isAdmin && data) {
         setAnalytics({
           view_count: data.view_count || 0,
           cities: data.view_cities || {},
           ips: data.view_ips || {}
         });
+      } else {
+        setAnalytics({ view_count: 0, cities: {} }); // public tidak dapat analytics
       }
     } catch (err) {
       console.error('Failed to update analytics:', err);
@@ -146,23 +148,88 @@ export default function StoryDetails() {
           return;
         }
         const id = atob(maskedId); // Decode the ID
-        let selectFields = 'id, title, content, made_on, url_links, picture';
         if (isAdmin) {
-          selectFields = '*'; // admin dapat semua kolom
-        }
-        const { data, error } = await supabase
-          .from('stories')
-          .select(selectFields)
-          .eq('id', id)
-          .single();
-        if (error) {
-          setError('Failed to fetch story details');
-          console.error('Error fetching story:', error);
+          // Admin: fetch langsung ke Supabase, semua kolom
+          let selectFields = '*';
+          const { data, error } = await supabase
+            .from('stories')
+            .select(selectFields)
+            .eq('id', id)
+            .single();
+          if (error) {
+            setError('Failed to fetch story details');
+            console.error('Error fetching story:', error);
+          } else {
+            setStory(data);
+            // Type guard: hanya akses picture jika data bertipe object dan punya property picture
+            if (data && typeof data === 'object' && (data as { picture?: string }).picture) {
+              const picture = (data as { picture: string }).picture;
+              setIsImageLoading(true);
+              safeConsoleLog('Raw picture path:', picture);
+              let filePath = picture.replace(/^\/+/, '').replace(/\/{2,}/g, '');
+              // Remove any encoded "\x" patterns and leading "x"
+              filePath = filePath.replace(/^\\?x/, '');
+              // Helper to convert hex string to ASCII
+              const hexToAscii = (hex: string): string => {
+                let str = '';
+                for (let i = 0; i < hex.length; i += 2) {
+                  str += String.fromCharCode(parseInt(hex.substr(i, 2), 16));
+                }
+                return str;
+              };
+              // If filePath is all hexadecimal, decode it
+              if (/^[0-9a-f]+$/i.test(filePath)) {
+                filePath = hexToAscii(filePath);
+                safeConsoleLog('Decoded file path:', filePath);
+              }
+              const { data: forcedSignedData, error: forcedSignedError } = await supabase
+                .storage
+                .from(SUPABASE_BUCKET_NAME)
+                .createSignedUrl(filePath, 3600);
+              if (forcedSignedError) {
+                console.error('Error creating forced signed URL:', forcedSignedError);
+              } else if (forcedSignedData?.signedUrl) {
+                setPictureUrl(forcedSignedData.signedUrl);
+                safeConsoleLog('Forced Signed URL:', forcedSignedData.signedUrl);
+              }
+              setIsImageLoading(false);
+            }
+            setIsImageLoading(false);
+          }
         } else {
-          setStory(data);
+          // Public: fetch via Netlify Function, fallback ke Supabase jika gagal
+          let storyData = null;
+          try {
+            const res = await fetch(`/api/getStories?id=eq.${id}&limit=1`);
+            if (!res.ok) throw new Error('Failed to fetch story');
+            // Check if response is JSON, otherwise fallback
+            const contentType = res.headers.get('content-type');
+            if (!contentType || !contentType.includes('application/json')) {
+              throw new Error('Not a JSON response');
+            }
+            const stories = await res.json();
+            storyData = stories && stories[0] ? stories[0] : null;
+          } catch (e) {
+            // Fallback ke Supabase langsung (local dev)
+            try {
+              const { data, error } = await supabase
+                .from('stories')
+                .select('id, title, content, made_on, url_links, picture')
+                .eq('id', id)
+                .single();
+              if (error) throw error;
+              storyData = data;
+            } catch (err) {
+              setError('Failed to fetch story details');
+              console.error('Error fetching story (fallback):', err);
+              setIsImageLoading(false);
+              return;
+            }
+          }
+          setStory(storyData);
           // Type guard: hanya akses picture jika data bertipe object dan punya property picture
-          if (data && typeof data === 'object' && (data as { picture?: string }).picture) {
-            const picture = (data as { picture: string }).picture;
+          if (storyData && typeof storyData === 'object' && (storyData as { picture?: string }).picture) {
+            const picture = (storyData as { picture: string }).picture;
             setIsImageLoading(true);
             safeConsoleLog('Raw picture path:', picture);
             let filePath = picture.replace(/^\/+/, '').replace(/\/{2,}/g, '');
@@ -381,11 +448,24 @@ export default function StoryDetails() {
   };
 
   if (error) {
-    return <p className="text-red-500 text-center mt-20">{error}</p>;
+    return (
+      <div className="w-full min-h-screen flex flex-col items-center justify-center bg-transparent">
+        <div className="flex flex-col items-center justify-center gap-4 mt-20">
+          <Loader className="animate-spin text-[#b4befe]" size={48} />
+          <p className="text-red-500 text-center text-lg font-semibold">{error || 'Something went wrong, please try again later.'}</p>
+          <Link to="/story" className="mt-4 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">Back to Stories</Link>
+        </div>
+      </div>
+    );
   }
 
   if (!story) {
-    return <p className="text-gray-400 text-center mt-20">Loading story details...</p>;
+    return (
+      <div className="w-full min-h-screen flex flex-col items-center justify-center bg-transparent">
+        <Loader className="animate-spin text-[#b4befe]" size={48} />
+        <p className="text-gray-400 text-center mt-6">Loading story details...</p>
+      </div>
+    );
   }
 
   return (
@@ -476,7 +556,50 @@ export default function StoryDetails() {
                   </div>
                 </div>
               )}
-              {/* ...existing analytics/admin, etc... */}
+              {/* Admin-only analytics UI */}
+              {isAdmin && analytics && (
+                <div className="w-full bg-[#f9e2af]/30 dark:bg-[#b4befe]/10 border border-[#f9e2af] dark:border-[#b4befe] rounded-xl px-4 py-3 mb-4 mt-2 text-[#232634] dark:text-[#f9e2af] shadow-sm">
+                  <div className="font-bold text-lg mb-1 flex items-center gap-2">
+                    <span>Analytics</span>
+                    {/*<span className="text-xs font-normal bg-[#f9e2af]/60 dark:bg-[#b4befe]/30 text-[#232634] dark:text-[#b4befe] px-2 py-0.5 rounded"></span>*/}
+                  </div>
+                  <div className="flex flex-wrap gap-4 items-center mb-2">
+                    <div className="text-base font-semibold">👀 Views: <span className="font-mono">{analytics.view_count}</span></div>
+                    <div className="text-base font-semibold">🏙️ Cities: <span className="font-mono">{Object.keys(analytics.cities || {}).length}</span></div>
+                    {analytics.ips && (
+                      <div className="text-base font-semibold">📍 IPs: <span className="font-mono">{Object.keys(analytics.ips).length}</span></div>
+                    )}
+                  </div>
+                  <div className="text-sm mb-1">
+                    <span className="font-semibold">City breakdown:</span>
+                    <ul className="ml-4 list-disc">
+                      {Object.entries(analytics.cities || {}).map(([city, count]) => (
+                        <li key={city}>{city}: <span className="font-mono">{count}</span></li>
+                      ))}
+                    </ul>
+                  </div>
+                  {analytics.ips && (
+                    <div className="text-sm mb-1">
+                      <span className="font-semibold">IP breakdown:</span>
+                      <ul className="ml-4 list-disc">
+                        {Object.entries(analytics.ips)
+                          .sort((a: any, b: any) => {
+                            // Sort descending by last_visit datetime
+                            const dateA = new Date(a[1].last_visit).getTime();
+                            const dateB = new Date(b[1].last_visit).getTime();
+                            return dateB - dateA;
+                          })
+                          .map(([ip, info]: any) => (
+                            <li key={ip}>
+                              <span className="font-mono">{ip}</span> — <span className="font-mono">{info.count}</span> views, last: {info.last_visit}, cities: {Array.isArray(info.cities) ? info.cities.join(', ') : ''}
+                            </li>
+                          ))}
+                      </ul>
+                    </div>
+                  )}
+                  <div className="text-xs text-[#6c6f85] dark:text-[#a6adc8] mt-1">Last update: {story.lastupdatetime ? new Date(story.lastupdatetime).toLocaleString() : '-'}</div>
+                </div>
+              )}
               {/* Show links if available */}
               {Array.isArray(story.url_links) && story.url_links.length > 0 && (
                 <div className="mt-6 w-full">
