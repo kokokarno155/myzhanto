@@ -16,6 +16,8 @@ const PUBLIC_COLUMNS = [
   'picture',
   'status',
   'author',
+  'author_name', // DIBUTUHKAN UNTUK PRIVACY FILTER
+  'display_name_type', // DIBUTUHKAN UNTUK PRIVACY FILTER
 ];
 
 export const handler: Handler = async (event) => {
@@ -46,12 +48,24 @@ export const handler: Handler = async (event) => {
         body: JSON.stringify({ error: error.message }),
       };
     }
+    // Privacy filter: mask author_name for anonymous/censored
+    const filtered = (data || []).map((wish: any) => {
+      if (wish.display_name_type === 'anonymous') {
+        return { ...wish, author_name: null };
+      } else if (wish.display_name_type === 'censored') {
+        const initials = wish.author_name
+          ? wish.author_name.split(' ').map((w: string) => w[0] + '.').join(' ')
+          : null;
+        return { ...wish, author_name: initials };
+      }
+      return wish;
+    });
     return {
       statusCode: 200,
-      body: JSON.stringify(data),
+      body: JSON.stringify(filtered),
       headers: {
         'Content-Type': 'application/json',
-        'Cache-Control': 'public, max-age=60',
+        'Cache-Control': 'public, max-age=60', 
       },
     };
   } catch (err: any) {
