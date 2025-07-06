@@ -49,9 +49,17 @@ export default function WishForm({ onClose, onWishCreated, dark }: WishFormProps
       const wishCount = await checkDailyWishLimit();
       const isLimited = wishCount >= 5;
       
+      // Masking author_name sesuai display type
+      let maskedAuthorName = authorName.trim();
+      if (displayType === 'anonymous') {
+        maskedAuthorName = 'anon';
+      } else if (displayType === 'censored') {
+        // Sensor: ambil huruf pertama, sisanya diganti *
+        maskedAuthorName = authorName.trim().split(' ').map(n => n[0] + '*'.repeat(Math.max(n.length - 1, 0))).join(' ');
+      }
       const wishData = {
         content: content.trim(),
-        author_name: authorName.trim(),
+        author_name: maskedAuthorName,
         display_name_type: displayType,
         status: isLimited ? -1 : 0,
         scheduled_visibility_date: isLimited ? 

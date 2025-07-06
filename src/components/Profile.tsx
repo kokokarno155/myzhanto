@@ -20,10 +20,24 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
   // Fetch wishes (recent, limit 7 for bubbles)
   useEffect(() => {
     const fetchWishes = async () => {
+      let shouldFallback = false;
       try {
-        // Try Netlify Function first
         const res = await fetch('/api/getWishes?offset=0&limit=7&order=created_at.desc');
-        if (!res.ok) throw new Error('Function not available');
+        if (!res.ok) {
+          // Only fallback if 404 or 5xx
+          if (res.status === 404 || (res.status >= 500 && res.status < 600)) {
+            shouldFallback = true;
+            throw new Error('Function not available');
+          } else {
+            // For other errors, do not fallback
+            return;
+          }
+        }
+        const contentType = res.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+          shouldFallback = true;
+          throw new Error('Not a JSON response');
+        }
         const data = await res.json();
         setWishes(data);
         setBubblePositions(
@@ -34,7 +48,8 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
           }))
         );
       } catch (error) {
-        // Fallback: fetch direct from supabase (for local dev)
+        if (!shouldFallback) return;
+        // Fallback: fetch direct from supabase (for local dev only if function truly unavailable)
         try {
           const { data, error: supaError } = await supabase
             .from('wishes')
@@ -43,9 +58,21 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
             .order('created_at', { ascending: false })
             .limit(7);
           if (supaError) throw supaError;
-          setWishes(data || []);
+          // Privacy filter: samakan dengan Netlify Function
+          const filtered = (data || []).map(wish => {
+            let filteredName = wish.author_name;
+            if (wish.display_name_type === 'anonymous') {
+              filteredName = null;
+            } else if (wish.display_name_type === 'censored') {
+              filteredName = wish.author_name
+                ? (wish.author_name as string).split(' ').map((w: string) => w[0] + '.').join(' ')
+                : null;
+            }
+            return { ...wish, author_name: filteredName };
+          });
+          setWishes(filtered);
           setBubblePositions(
-            (data || []).map(() => ({
+            filtered.map(() => ({
               left: `${Math.random() * 60 + 10}%`,
               top: `${Math.random() * 30 + 55}%`,
               z: Math.floor(Math.random() * 10) + 1,
@@ -63,6 +90,11 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
   const filteredWishes = wishes.filter(wish =>
     wish.content.toLowerCase().includes(search.toLowerCase())
   );
+
+  // Map wishes to displayName (tidak perlu masking lagi, cukup tampilkan author_name)
+  const mappedWishes = filteredWishes.map(wish => {
+    return { ...wish, displayName: wish.author_name };
+  });
 
   // Menu config for pastel cards and emoji
   const menu = [
@@ -194,7 +226,7 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
       </div>
       {/* Floating Bubbles */}
       <div className="relative w-full h-[260px] md:h-[400px] mb-10 md:mb-16 z-10">
-        {filteredWishes.map((wish, i) => (
+        {mappedWishes.map((wish, i) => (
           <div
             key={wish.id}
             className="absolute"
@@ -209,7 +241,7 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
             <WishBubble
               id={wish.id}
               content={wish.content}
-              authorName={wish.author_name}
+              authorName={wish.displayName}
               displayType={wish.display_name_type}
               timestamp={wish.created_at}
               dark={dark}
