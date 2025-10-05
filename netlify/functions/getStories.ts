@@ -30,29 +30,38 @@ export const handler: Handler = async (event) => {
   try {
     // Build select string
     const selectFields = PUBLIC_COLUMNS.join(', ');
-    const [orderCol, orderDir] = order.split('.');
+      const reqOffset = Number(offset);
+      const reqLimit = Number(limit);
 
-    let query = supabase
-      .from('stories')
-      .select(selectFields)
-      .order(orderCol, { ascending: orderDir === 'asc' })
-      .range(Number(offset), Number(offset) + Number(limit) - 1);
+      const { data, error } = await supabase
+        .from('stories')
+        .select(selectFields)
+        .order('made_on', { ascending: false })
+        .order('title', { ascending: true })
+        .range(reqOffset, reqOffset + reqLimit - 1);
 
-    const { data, error } = await query;
-    if (error) {
+      if (error) {
+        return {
+          statusCode: 500,
+          body: JSON.stringify({ error: error.message }),
+        };
+      }
+
+      const firstFive = (data || []).slice(0, 5);
+      const firstTitles = firstFive.map((s: any) => s.title).join('|');
+      const firstMadeOn = firstFive.map((s: any) => String(s.made_on)).join('|');
+
       return {
-        statusCode: 500,
-        body: JSON.stringify({ error: error.message }),
+        statusCode: 200,
+        body: JSON.stringify(data),
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'public, max-age=60',
+          'X-Order-Applied': 'made_on.desc,title.asc',
+          'X-First-Titles': firstTitles,
+          'X-First-MadeOn': firstMadeOn,
+        },
       };
-    }
-    return {
-      statusCode: 200,
-      body: JSON.stringify(data),
-      headers: {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'public, max-age=60',
-      },
-    };
   } catch (err: any) {
     return {
       statusCode: 500,

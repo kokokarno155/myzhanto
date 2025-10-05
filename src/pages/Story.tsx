@@ -97,7 +97,8 @@ export default function Story() {
               let query = supabase
                 .from('stories')
                 .select('id, title, content, made_on, url_links, picture', { count: 'exact' })
-                .order('made_on', { ascending: false });
+                .order('made_on', { ascending: false })
+                .order('title', { ascending: true });
               if (searchQuery) {
                 query = query.or(`title.ilike.%${searchQuery}%,content.ilike.%${searchQuery}%`);
               }

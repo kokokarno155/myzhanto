@@ -178,9 +178,9 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" className={`transition-colors ${dark ? 'text-white' : 'text-[#232634]'}`}> <path d="M17.53 3.5h3.71l-7.98 9.13L22 20.5h-6.2l-4.85-6.41-5.54 6.41H2.2l8.51-9.84L2 3.5h6.36l4.36 5.77 4.81-5.77Zm-1.09 15.13h1.03l-6.36-8.4-1.14-1.51H6.9l6.36 8.4 1.18 1.51Z" fill="currentColor"/></svg>
           </a>
           {/* LinkedIn */}
-          <a href="https://id.linkedin.com/in/shanto-moyrano-830a5b17a" target="_blank" rel="noopener noreferrer" title="LinkedIn" className="group">
+         {/* <a href="https://id.linkedin.com/in/shanto-moyrano-830a5b17a" target="_blank" rel="noopener noreferrer" title="LinkedIn" className="group">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" className={`transition-colors ${dark ? 'text-white' : 'text-[#232634]'}`}> <path d="M19 0h-14c-2.76 0-5 2.24-5 5v14c0 2.76 2.24 5 5 5h14c2.76 0 5-2.24 5-5v-14c0-2.76-2.24-5-5-5zm-11.75 20h-3v-10h3v10zm-1.5-11.25c-.97 0-1.75-.78-1.75-1.75s.78-1.75 1.75-1.75 1.75.78 1.75 1.75-.78 1.75-1.75 1.75zm15.25 11.25h-3v-5.5c0-1.32-.03-3-1.83-3-1.83 0-2.11 1.43-2.11 2.9v5.6h-3v-10h2.89v1.36h.04c.4-.75 1.37-1.54 2.82-1.54 3.01 0 3.57 1.98 3.57 4.56v5.62z" fill="currentColor"/></svg>
-          </a>
+          </a> */}
           {/* Spotify (music) */}
           <a href="/playlists" title="Spotify" className="group focus:outline-none">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" className={`transition-colors ${dark ? 'text-white' : 'text-[#232634]'}`}> <circle cx="12" cy="12" r="10" fill={dark ? '#232634' : '#b4befe'} /><path d="M17.25 16.13a.75.75 0 0 1-1.03.23c-2.82-1.73-6.39-2.12-10.6-1.15a.75.75 0 1 1-.33-1.46c4.56-1.04 8.5-.6 11.6 1.25.36.22.47.69.23 1.03Zm1.5-2.75a.94.94 0 0 1-1.29.29c-3.23-2-8.16-2.6-11.97-1.41a.94.94 0 1 1-.56-1.8c4.23-1.32 9.6-.67 13.23 1.59.44.27.57.85.29 1.29Zm.13-2.81C15.1 8.2 8.9 8.01 6.02 8.8a1.13 1.13 0 1 1-.54-2.2c3.36-.82 10.13-.6 13.02 2.01a1.13 1.13 0 0 1-1.62 1.76Z" fill={dark ? '#a6e3a1' : '#232634'} /></svg>
