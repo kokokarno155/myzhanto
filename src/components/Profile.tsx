@@ -125,7 +125,7 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
   ];
 
   return (
-    <div className="relative flex flex-col items-center min-h-screen w-full pt-8 pb-8 md:pt-10 md:pb-10 font-rounded transition-colors bg-[#f6faff] dark:bg-[#181825] overflow-hidden">
+    <div className="relative flex flex-col items-center min-h-screen w-full pt-8 pb-8 md:pt-10 md:pb-10 font-rounded transition-colors bg-[#f6faff] dark:bg-[#181825]">
       {/* Theme toggle & Logout button */}
 
       {/* Main Blobs Background (mockup style, responsive) */}

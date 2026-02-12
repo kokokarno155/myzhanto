@@ -273,7 +273,7 @@ export default function Playlists() {
 					}}
 				/>
 			)}
-			<div className="relative min-h-screen w-full overflow-hidden weather-container" style={{zIndex: 1}}>
+			<div className="relative min-h-screen w-full weather-container" style={{zIndex: 1}}>
 				{/* Atmosfer Layer */}
 				<div className="pointer-events-none absolute inset-0 z-0" style={{background: 'radial-gradient(circle at top right, rgba(255,255,255,0.3), transparent)'}} />
 				{/* Cloud Layer (hanya untuk clear/cloudy) */}
