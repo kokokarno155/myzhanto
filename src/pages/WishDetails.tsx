@@ -311,7 +311,7 @@ export default function WishDetails() {
 
   // Redesigned card
   return (
-    <div className="w-full min-h-screen flex flex-col justify-between bg-[#f6faff] dark:bg-[#181825] relative overflow-hidden">
+    <div className="w-full min-h-screen flex flex-col justify-between bg-[#f6faff] dark:bg-[#181825] relative">
       <YappingBackground />
       <div className="w-full max-w-2xl mx-auto px-2 py-12 z-10 relative flex flex-col items-center">
         <div className="w-full flex justify-center">

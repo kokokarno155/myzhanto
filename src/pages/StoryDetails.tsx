@@ -469,7 +469,7 @@ export default function StoryDetails() {
   }
 
   return (
-    <div className="relative min-h-screen flex flex-col items-center justify-start pt-16 pb-10 bg-transparent overflow-hidden">
+    <div className="relative min-h-screen flex flex-col items-center justify-start pt-16 pb-10 bg-transparent">
       <StoryBlobs dark={dark} />
       <div className="w-full max-w-2xl mx-auto px-2 sm:px-6">
         <Link
