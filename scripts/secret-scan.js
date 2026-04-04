@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+const { execSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+
+function getStagedFiles() {
+  try {
+    const out = execSync('git diff --cached --name-only --diff-filter=ACM', { encoding: 'utf8' });
+    return out.split(/\r?\n/).filter(Boolean);
+  } catch (e) {
+    return [];
+  }
+}
+
+const skipPrefixes = ['node_modules/', 'dist/', '.netlify/', '.git/'];
+
+const patterns = [
+  { name: 'Private key', regex: /-----BEGIN\s+(?:RSA|EC)?\s*PRIVATE KEY-----/i },
+  { name: 'AWS Access Key', regex: /AKIA[0-9A-Z]{16}/ },
+  { name: 'Google API Key', regex: /AIza[0-9A-Za-z-_]{35}/ },
+  { name: 'Supabase Service Role', regex: /SUPABASE_SERVICE_ROLE_KEY|service_role/i },
+  { name: 'GitHub token', regex: /ghp_[A-Za-z0-9_]{36}/ },
+  { name: 'Generic secret', regex: /(?:api[_-]?key|secret|password|passwd|token)["'=:\s]{1,3}["']?[A-Za-z0-9\-_=+]{8,}/i }
+];
+
+function scanFile(file) {
+  try {
+    const txt = fs.readFileSync(file, 'utf8');
+    const lines = txt.split(/\r?\n/);
+    for (const p of patterns) {
+      for (let i = 0; i < lines.length; i++) {
+        if (p.regex.test(lines[i])) {
+          return { file, pattern: p.name, line: i + 1, text: lines[i].trim() };
+        }
+      }
+    }
+  } catch (e) {
+    // ignore binary or unreadable files
+  }
+  return null;
+}
+
+const files = getStagedFiles();
+if (files.length === 0) {
+  console.log('No staged files to scan.');
+  process.exit(0);
+}
+
+const findings = [];
+for (const f of files) {
+  if (skipPrefixes.some(p => f.startsWith(p))) continue;
+  const abs = path.resolve(f);
+  const r = scanFile(abs);
+  if (r) findings.push(r);
+}
+
+if (findings.length) {
+  console.error('\nSecret scan failed: potential secrets found in staged files:');
+  for (const f of findings) {
+    console.error(`- ${f.file}:${f.line}  (${f.pattern})`);
+    console.error(`  > ${f.text}`);
+  }
+  console.error('\nIf these are false positives, please move secrets to environment variables and avoid committing them.');
+  process.exit(1);
+}
+
+console.log('Secret scan passed.');
+process.exit(0);
