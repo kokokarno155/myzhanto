@@ -5,6 +5,7 @@ import { StaticRouter } from 'react-router-dom/server'
 import { createClient } from '@supabase/supabase-js'
 import React from 'react'
 import App from '../../src/App'
+import serialize from 'serialize-javascript'
 
 const supabase = createClient(
   process.env.VITE_SUPABASE_URL!,
@@ -26,6 +27,10 @@ export const handler: Handler = async (event) => {
       )
     )
 
+    // Safely serialize initial state to avoid XSS via closing </script> or HTML injection
+    const initialState = { profile: initialData };
+    const safeInitialState = serialize(initialState, { isJSON: true });
+
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'text/html' },
@@ -40,7 +45,7 @@ export const handler: Handler = async (event) => {
           </head>
           <body>
             <div id="root">${html}</div>
-            <script>window.__INITIAL_STATE__ = ${JSON.stringify({ profile: initialData })}</script>
+            <script>window.__INITIAL_STATE__ = ${safeInitialState}</script>
             <script type="module" src="/src/main.tsx"></script>
           </body>
         </html>`

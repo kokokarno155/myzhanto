@@ -41,7 +41,7 @@ export const handler: Handler = async (event) => {
         .range(reqOffset, reqOffset + reqLimit - 1);
 
       if (error) {
-        return {
+        return {  
           statusCode: 500,
           body: JSON.stringify({ error: error.message }),
         };
