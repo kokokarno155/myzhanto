@@ -6,6 +6,11 @@
   NODE_VERSION = "20"
 
 [[redirects]]
+  from = "/api/location"
+  to = "/.netlify/functions/locationWeather"
+  status = 200
+
+[[redirects]]
   from = "/api/playlistAnalytics"
   to = "/.netlify/functions/playlistAnalytics"
   status = 200

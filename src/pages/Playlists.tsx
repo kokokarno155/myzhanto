@@ -8,7 +8,6 @@ declare global {
 import WeatherBackground from '../components/WeatherBackground';
 import PlaylistCard from '../components/PlaylistCard';
 import { useEffect, useState } from 'react';
-import ReactAnimatedWeather from 'react-animated-weather';
 import { supabase } from '../lib/supabase';
 import { getJakartaISOString } from '../utils/dateUtils';
 
@@ -74,65 +73,32 @@ export default function Playlists() {
 
 	useEffect(() => {
 		async function fetchLocationAndWeather() {
-			let city = defaultCity;
-			let usedFallback = false;
 			try {
-				// Gunakan Netlify Function/serverless endpoint agar tidak kena CORS/limit
-				const locRes = await fetch('/api/location'); // atau '/.netlify/functions/locationWeather' jika Netlify
+				// /api/location returns city, country, weather, temp, icon from server-side
+				const locRes = await fetch('/api/location');
+				if (!locRes.ok) throw new Error('Location API error');
 				const locData = await locRes.json();
-				if (locData.city) {
-					city = locData.city;
-				} else {
-					usedFallback = true;
-					city = defaultCity;
+
+				const city = locData.city || defaultCity;
+				const usedFallback = !locData.city || city === defaultCity;
+				if (usedFallback) {
+					console.log('[Playlists] Fallback to Jakarta for city/weather fetch. Lokasi user tidak ditemukan atau error fetch lokasi.');
 				}
-			} catch (e) {
-				usedFallback = true;
-				city = defaultCity;
-			}
-			if (usedFallback) {
-				console.log('[Playlists] Fallback to Jakarta for city/weather fetch. Lokasi user tidak ditemukan atau error fetch lokasi.');
-			}
-			try {
-				const apiKey = '3401056b6db44ea8097b2f2950cec55f';
-				const weatherRes = await fetch(
-					`https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(
-						city
-					)}&appid=${apiKey}&units=metric`
-				);
-				const weatherData = await weatherRes.json();
-				// Map weather ke mood/icon
-				let mood = 'clear',
-					icon = '☀️';
-				const main = (weatherData.weather?.[0]?.main || '').toLowerCase();
-				if (main.includes('rain')) {
-					mood = 'rain';
-					icon = '🌧️';
-				} else if (main.includes('cloud')) {
-					mood = 'cloudy';
-					icon = '☁️';
-				} else if (main.includes('clear')) {
-					mood = 'clear';
-					icon = '☀️';
-				} else if (main.includes('snow')) {
-					mood = 'snow';
-					icon = '❄️';
-				} else if (main.includes('thunder')) {
-					mood = 'thunder';
-					icon = '⛈️';
-				} else if (main.includes('mist') || main.includes('fog')) {
-					mood = 'fog';
-					icon = '🌫️';
-				}
-				setWeather({
-					city,
-					desc: weatherData.weather?.[0]?.description || 'Cerah',
-					icon,
-					mood,
-				});
+
+				// Map weather ke mood/icon using data already returned by the API
+				let mood = 'clear', icon = '☀️';
+				const main = (locData.weather || '').toLowerCase();
+				if (main.includes('rain')) { mood = 'rain'; icon = '🌧️'; }
+				else if (main.includes('cloud')) { mood = 'cloudy'; icon = '☁️'; }
+				else if (main.includes('clear')) { mood = 'clear'; icon = '☀️'; }
+				else if (main.includes('snow')) { mood = 'snow'; icon = '❄️'; }
+				else if (main.includes('thunder')) { mood = 'thunder'; icon = '⛈️'; }
+				else if (main.includes('mist') || main.includes('fog')) { mood = 'fog'; icon = '🌫️'; }
+
+				setWeather({ city, desc: locData.weather || 'Cerah', icon, mood });
 				setError(null);
 
-				// Setelah fetch IP/city, insert playlist Rainy Days ke DB jika belum ada
+				// Insert playlist Rainy Days ke DB jika belum ada
 				const rainPlaylist = playlists.find(p => p.title === 'Rainy Days');
 				if (rainPlaylist) {
 					const { data: existing } = await supabase
@@ -150,12 +116,7 @@ export default function Playlists() {
 				}
 			} catch (err) {
 				setError('Gagal mengambil data cuaca');
-				setWeather({
-					city: defaultCity,
-					desc: 'Cerah',
-					icon: '☀️',
-					mood: 'clear',
-				});
+				setWeather({ city: defaultCity, desc: 'Cerah', icon: '☀️', mood: 'clear' });
 			} finally {
 				setLoading(false);
 			}

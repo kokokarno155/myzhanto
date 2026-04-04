@@ -29,3 +29,15 @@ dist-ssr
 
 # Local Netlify folder
 .netlify
+
+# Temp / legacy artifacts
+tmp_getwishes/
+repo.git/
+deno.lock
+
+# Local test scripts with hardcoded tokens
+scripts/check_admin.js
+
+# Temp files
+tmp_netlify.json
+src/components/*.md
