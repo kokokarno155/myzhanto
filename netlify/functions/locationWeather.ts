@@ -1,6 +1,7 @@
 import type { Handler } from '@netlify/functions';
 
-const WEATHER_API_KEY = process.env.OPENWEATHER_API_KEY || '3401056b6db44ea8097b2f2950cec55f';
+// Set OPENWEATHER_API_KEY in Netlify environment variables
+const WEATHER_API_KEY = process.env.OPENWEATHER_API_KEY;
 const WEATHER_API_URL = 'https://api.openweathermap.org/data/2.5/weather';
 
 // Use native fetch (Node 20+) with AbortController timeout
@@ -50,22 +51,20 @@ export const handler: Handler = async (event) => {
     const ipData = await getIpAndCity(event);
     city = ipData.city || 'Jakarta';
     country = ipData.country || 'Indonesia';
-    // Fetch weather info (always try, fallback to Jakarta if error)
+    // Fetch weather info (skip if API key not configured)
     let weatherData: any;
-    try {
-      const weatherRes = await fetchWithTimeout(`${WEATHER_API_URL}?q=${encodeURIComponent(city)}&appid=${WEATHER_API_KEY}&units=metric`, 5000);
-      if (weatherRes.ok) {
-        weatherData = await weatherRes.json();
-      } else {
-        // fallback to Jakarta
-        const fallbackRes = await fetchWithTimeout(`${WEATHER_API_URL}?q=Jakarta&appid=${WEATHER_API_KEY}&units=metric`, 5000);
-        if (fallbackRes.ok) weatherData = await fallbackRes.json();
+    if (WEATHER_API_KEY) {
+      try {
+        const weatherRes = await fetchWithTimeout(`${WEATHER_API_URL}?q=${encodeURIComponent(city)}&appid=${WEATHER_API_KEY}&units=metric`, 5000);
+        if (weatherRes.ok) {
+          weatherData = await weatherRes.json();
+        } else {
+          const fallbackRes = await fetchWithTimeout(`${WEATHER_API_URL}?q=Jakarta&appid=${WEATHER_API_KEY}&units=metric`, 5000);
+          if (fallbackRes.ok) weatherData = await fallbackRes.json();
+        }
+      } catch (err) {
+        console.error('Error fetching weather:', err);
       }
-    } catch (err) {
-      console.error('Error fetching weather:', err);
-      // fallback to Jakarta
-      const fallbackRes = await fetchWithTimeout(`${WEATHER_API_URL}?q=Jakarta&appid=${WEATHER_API_KEY}&units=metric`, 5000);
-      if (fallbackRes.ok) weatherData = await fallbackRes.json();
     }
     return {
       statusCode: 200,
