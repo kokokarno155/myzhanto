@@ -13,12 +13,16 @@ function getStagedFiles() {
 }
 
 const skipPrefixes = ['node_modules/', 'dist/', '.netlify/', '.git/'];
+// Skip the scanner itself to avoid false positives from its own pattern strings.
+const skipFiles = ['scripts/secret-scan.js'];
 
 const patterns = [
   { name: 'Private key', regex: /-----BEGIN\s+(?:RSA|EC)?\s*PRIVATE KEY-----/i },
   { name: 'AWS Access Key', regex: /AKIA[0-9A-Z]{16}/ },
   { name: 'Google API Key', regex: /AIza[0-9A-Za-z-_]{35}/ },
-  { name: 'Supabase Service Role', regex: /SUPABASE_SERVICE_ROLE_KEY|service_role/i },
+  // Match actual values (not env-var references like process.env.SUPABASE_SERVICE_ROLE_KEY)
+  // and JWT payloads containing the service_role claim (word-boundary prevents matching inside SUPABASE_SERVICE_ROLE_KEY)
+  { name: 'Supabase Service Role', regex: /(?<!\.)\bSUPABASE_SERVICE_ROLE_KEY\s*=\s*['"]?[A-Za-z0-9+/=._-]{10,}|\bservice_role\b/i },
   { name: 'GitHub token', regex: /ghp_[A-Za-z0-9_]{36}/ },
   { name: 'Generic secret', regex: /(?:api[_-]?key|secret|password|passwd|token)["'=:\s]{1,3}["']?[A-Za-z0-9\-_=+]{8,}/i }
 ];
@@ -48,7 +52,7 @@ if (files.length === 0) {
 
 const findings = [];
 for (const f of files) {
-  if (skipPrefixes.some(p => f.startsWith(p))) continue;
+  if (skipPrefixes.some(p => f.startsWith(p)) || skipFiles.includes(f)) continue;
   const abs = path.resolve(f);
   const r = scanFile(abs);
   if (r) findings.push(r);

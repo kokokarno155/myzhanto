@@ -6,18 +6,19 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
-// Only allow these columns for public list
-const PUBLIC_COLUMNS = [
+// We'll select all server-side and then reduce to a safe public subset
+// because production schema can differ between environments.
+const SAFE_KEYS = [
   'id',
   'content',
   'created_at',
-  'made_on',
-  'url_links',
-  'picture',
+  'author_name',
+  'display_name_type',
+  'likes',
   'status',
-  'author',
-  'author_name', // DIBUTUHKAN UNTUK PRIVACY FILTER
-  'display_name_type', // DIBUTUHKAN UNTUK PRIVACY FILTER
+  'view_count',
+  'view_cities',
+  'lastupdatetime',
 ];
 
 export const handler: Handler = async (event) => {
@@ -32,12 +33,15 @@ export const handler: Handler = async (event) => {
   const { offset = '0', limit = '5', order = 'created_at.desc' } = event.queryStringParameters || {};
 
   try {
-    const selectFields = PUBLIC_COLUMNS.join(', ');
-    const [orderCol, orderDir] = order.split('.');
+    const [orderColRaw, orderDir] = order.split('.');
+    const ALLOWED_ORDER_COLUMNS = new Set(['created_at', 'likes', 'status', 'lastupdatetime']);
+    const orderCol = ALLOWED_ORDER_COLUMNS.has(orderColRaw) ? orderColRaw : 'created_at';
 
-    let query = supabase
+    // Use server-side select('*') to avoid runtime errors if a column is missing,
+    // then pick only SAFE_KEYS to return to clients.
+    const query = supabase
       .from('wishes')
-      .select(selectFields)
+      .select('*')
       .order(orderCol, { ascending: orderDir === 'asc' })
       .range(Number(offset), Number(offset) + Number(limit) - 1);
 
@@ -48,17 +52,20 @@ export const handler: Handler = async (event) => {
         body: JSON.stringify({ error: error.message }),
       };
     }
-    // Privacy filter: mask author_name for anonymous/censored
+    // Reduce to SAFE_KEYS and apply privacy filter
     const filtered = (data || []).map((wish: any) => {
-      if (wish.display_name_type === 'anonymous') {
-        return { ...wish, author_name: null };
-      } else if (wish.display_name_type === 'censored') {
-        const initials = wish.author_name
-          ? wish.author_name.split(' ').map((w: string) => w[0] + '.').join(' ')
-          : null;
-        return { ...wish, author_name: initials };
+      const out: any = {};
+      for (const k of SAFE_KEYS) {
+        if (Object.prototype.hasOwnProperty.call(wish, k)) out[k] = wish[k];
       }
-      return wish;
+      if (out.display_name_type === 'anonymous') {
+        out.author_name = null;
+      } else if (out.display_name_type === 'censored') {
+        out.author_name = out.author_name
+          ? out.author_name.split(' ').map((w: string) => w[0] + '.').join(' ')
+          : null;
+      }
+      return out;
     });
     return {
       statusCode: 200,
