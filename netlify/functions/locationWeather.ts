@@ -1,15 +1,14 @@
 import type { Handler } from '@netlify/functions';
-import fetch from 'node-fetch';
 
 const WEATHER_API_KEY = process.env.OPENWEATHER_API_KEY || '3401056b6db44ea8097b2f2950cec55f';
 const WEATHER_API_URL = 'https://api.openweathermap.org/data/2.5/weather';
 
-// Helper fetch with timeout
-async function fetchWithTimeout(resource: string, options: any = {}, timeout = 5000) {
+// Use native fetch (Node 20+) with AbortController timeout
+async function fetchWithTimeout(resource: string, timeout = 5000): Promise<Response> {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeout);
   try {
-    const response = await fetch(resource, { ...options, signal: controller.signal });
+    const response = await fetch(resource, { signal: controller.signal });
     clearTimeout(id);
     return response;
   } catch (e) {
@@ -32,7 +31,7 @@ async function getIpAndCity(event: any) {
   try {
     const clientIp = getClientIp(event);
     if (!clientIp) throw new Error('No client IP available');
-    const res = await fetchWithTimeout(`https://ipapi.co/${clientIp}/json/`, {}, 5000);
+    const res = await fetchWithTimeout(`https://ipapi.co/${clientIp}/json/`, 5000);
     if (!res.ok) throw new Error('Failed to fetch IP data');
     const data: any = await res.json();
     if (!data.ip || !data.city || data.error) throw new Error('Invalid IP data');
@@ -54,18 +53,18 @@ export const handler: Handler = async (event) => {
     // Fetch weather info (always try, fallback to Jakarta if error)
     let weatherData: any;
     try {
-      const weatherRes = await fetchWithTimeout(`${WEATHER_API_URL}?q=${encodeURIComponent(city)}&appid=${WEATHER_API_KEY}&units=metric`, {}, 5000);
+      const weatherRes = await fetchWithTimeout(`${WEATHER_API_URL}?q=${encodeURIComponent(city)}&appid=${WEATHER_API_KEY}&units=metric`, 5000);
       if (weatherRes.ok) {
         weatherData = await weatherRes.json();
       } else {
         // fallback to Jakarta
-        const fallbackRes = await fetchWithTimeout(`${WEATHER_API_URL}?q=Jakarta&appid=${WEATHER_API_KEY}&units=metric`, {}, 5000);
+        const fallbackRes = await fetchWithTimeout(`${WEATHER_API_URL}?q=Jakarta&appid=${WEATHER_API_KEY}&units=metric`, 5000);
         if (fallbackRes.ok) weatherData = await fallbackRes.json();
       }
     } catch (err) {
       console.error('Error fetching weather:', err);
       // fallback to Jakarta
-      const fallbackRes = await fetchWithTimeout(`${WEATHER_API_URL}?q=Jakarta&appid=${WEATHER_API_KEY}&units=metric`, {}, 5000);
+      const fallbackRes = await fetchWithTimeout(`${WEATHER_API_URL}?q=Jakarta&appid=${WEATHER_API_KEY}&units=metric`, 5000);
       if (fallbackRes.ok) weatherData = await fallbackRes.json();
     }
     return {
