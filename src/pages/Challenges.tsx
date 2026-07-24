@@ -84,20 +84,20 @@ export default function Challenges() {
 
       <div className="flex items-center gap-3 mb-8">
         <Trophy className="text-yellow-400" size={32} />
-        <h2 className="text-3xl font-bold">Challenges</h2>
+        <h2 className="text-3xl font-bold text-[#232634] dark:text-white">Challenges</h2>
       </div>
       
       <div className="grid gap-6">
         {challenges.map((challenge, index) => (
-          <div key={index} className="bg-gray-900 rounded-xl p-6 hover:bg-gray-800/80 transition-all transform hover:scale-[1.02]">
+          <div key={index} className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow hover:bg-gray-100 dark:hover:bg-gray-800/80 transition-all transform hover:scale-[1.02]">
             <div className="flex justify-between items-start mb-4">
-              <h3 className="text-xl font-semibold">{challenge.title}</h3>
-              <span className="px-3 py-1 bg-gray-800 rounded-full text-sm">
+              <h3 className="text-xl font-semibold text-[#232634] dark:text-white">{challenge.title}</h3>
+              <span className="px-3 py-1 bg-gray-100 dark:bg-gray-800 text-[#232634] dark:text-white rounded-full text-sm">
                 {challenge.difficulty}
               </span>
             </div>
-            <p className="text-gray-400 mb-4">{challenge.description}</p>
-            <div className="text-sm text-gray-500">
+            <p className="text-gray-500 dark:text-gray-400 mb-4">{challenge.description}</p>
+            <div className="text-sm text-gray-400 dark:text-gray-500">
               {challenge.participants} participants
             </div>
           </div>

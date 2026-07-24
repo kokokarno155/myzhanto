@@ -166,3 +166,418 @@ html, body {
 .animate-fall {
   animation: fall 2.5s linear infinite;
 }
+
+/* ============================================================
+   Wish bubble: pops into view once its section scrolls into the
+   viewport, falls in with a bounce/scatter, floats gently while
+   idle, and bursts into particles on click before navigating to
+   /wish/:id.
+   ============================================================ */
+@keyframes bubblePrepopFlash {
+  0% { transform: scale(0.3); opacity: 0; }
+  55% { transform: scale(1.2); opacity: 0.85; }
+  100% { transform: scale(0.5); opacity: 0; }
+}
+.bubble-prepop-wrap {
+  position: relative;
+  width: 0;
+  height: 0;
+}
+.bubble-prepop {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(180, 190, 254, 0.6), rgba(166, 227, 161, 0.3) 70%, transparent 100%);
+  animation: bubblePrepopFlash 0.26s ease-out both;
+}
+.bubble-prepop-shard {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--size, 4px);
+  height: var(--size, 4px);
+  margin-top: calc(var(--size, 4px) / -2);
+  margin-left: calc(var(--size, 4px) / -2);
+  border-radius: 9999px;
+  animation: bubbleShard 0.26s ease-out forwards;
+}
+
+@keyframes bubbleEntrance {
+  /* Gravity-style fall: starts slow, accelerates into the landing (0%-58%),
+     then a bounce/settle sequence (58%-100%). Per-keyframe timing functions
+     carry the acceleration curve so the motion actually reads as falling
+     rather than a uniform ease applied over the whole animation. */
+  0% {
+    transform: translate(var(--start-x, 0px), var(--start-y, -160px)) scale(0.7, 0.7);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.3);
+  }
+  30% {
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.3);
+  }
+  58% {
+    transform: translate(calc(var(--scatter-x, 0px) * 0.6), 12px) scale(1.1, 0.88);
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  72% {
+    transform: translate(calc(var(--scatter-x, 0px) * 0.3), -20px) scale(0.94, 1.06);
+    animation-timing-function: ease-in-out;
+  }
+  85% {
+    transform: translate(calc(var(--scatter-x, 0px) * 0.5), 8px) scale(1.05, 0.96);
+    animation-timing-function: ease-in-out;
+  }
+  94% {
+    transform: translate(calc(var(--scatter-x, 0px) * 0.15), -4px) scale(0.99, 1.01);
+    animation-timing-function: ease-out;
+  }
+  100% { transform: translate(0, 0) scale(1, 1); opacity: 1; }
+}
+.bubble-entrance {
+  animation: bubbleEntrance 1.15s both;
+}
+
+@keyframes bubbleIdleFloat {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(4px, -10px) rotate(1.5deg); }
+  50% { transform: translate(-4px, -16px) rotate(-1deg); }
+  75% { transform: translate(-6px, -4px) rotate(1deg); }
+}
+.bubble-idle-float {
+  animation-name: bubbleIdleFloat;
+  animation-duration: var(--float-duration, 6s);
+  animation-delay: var(--float-delay, 0s);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes bubblePopMain {
+  0% { transform: scale(1); opacity: 1; }
+  35% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(0.15); opacity: 0; }
+}
+.bubble-pop-main {
+  animation: bubblePopMain 0.32s ease-in forwards;
+}
+
+@keyframes bubbleShard {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+}
+.bubble-shard {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--size, 8px);
+  height: var(--size, 8px);
+  margin-top: calc(var(--size, 8px) / -2);
+  margin-left: calc(var(--size, 8px) / -2);
+  border-radius: 9999px;
+  animation: bubbleShard 0.4s ease-out forwards;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble-entrance,
+  .bubble-idle-float,
+  .bubble-pop-main,
+  .bubble-shard,
+  .bubble-prepop,
+  .bubble-prepop-shard {
+    animation: none !important;
+  }
+}
+
+/* ============================================================
+   Hero bubble intro: one large bubble fixed at the center of the
+   viewport (not the document) that appears right after the page
+   loads, then bursts. Because it's scroll-independent, every
+   visitor sees it immediately on web/tablet/phone even though the
+   actual bubble section sits further down the page.
+   ============================================================ */
+.hero-bubble-wrap {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 60;
+}
+.hero-bubble {
+  width: 104px;
+  height: 104px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.25rem;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 40px 0 rgba(31, 38, 135, 0.25), 0 4px 24px 0 rgba(80, 150, 255, 0.25);
+  transform: scale(0.4);
+  opacity: 0;
+  animation: heroBubbleIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+.hero-bubble-light {
+  background: linear-gradient(135deg, rgba(242, 205, 205, 0.85), rgba(166, 227, 161, 0.75));
+  border: 1px solid rgba(224, 191, 207, 0.8);
+}
+.hero-bubble-dark {
+  background: linear-gradient(135deg, rgba(180, 190, 254, 0.7), rgba(166, 227, 161, 0.6));
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+@keyframes heroBubbleIn {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.hero-bubble-pop {
+  animation: heroBubblePop 0.32s ease-in forwards;
+}
+@keyframes heroBubblePop {
+  0% { transform: scale(1); opacity: 1; }
+  40% { transform: scale(1.25); opacity: 1; }
+  100% { transform: scale(0.2); opacity: 0; }
+}
+.hero-bubble-shards {
+  position: absolute;
+  inset: 0;
+}
+.hero-shard {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--size, 10px);
+  height: var(--size, 10px);
+  margin-top: calc(var(--size, 10px) / -2);
+  margin-left: calc(var(--size, 10px) / -2);
+  border-radius: 9999px;
+  animation: bubbleShard 0.45s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bubble,
+  .hero-bubble-pop,
+  .hero-shard {
+    animation: none !important;
+  }
+}
+
+/* =========================================================================
+   "New" (modern) design variant.
+   Applied only when <html> has the `design-modern` class (see ThemeContext).
+   These rules are purely additive on top of the existing ("Old"/classic)
+   utility classes, so the classic design is never modified or removed.
+   Palette intentionally reuses the same latte/mocha + pastel accent colors
+   (#b4befe, #89b4fa, #a6e3a1, #f9e2af, #fab387, #f38ba8) so it reads as a
+   fresher take on the same theme, not a different app.
+   ========================================================================= */
+.design-modern .modern-page {
+  font-feature-settings: "ss01" on;
+  letter-spacing: 0.005em;
+}
+
+/* Soft ambient glow used behind hero/avatar sections */
+.design-modern .modern-glow-bg {
+  position: relative;
+}
+.design-modern .modern-glow-bg::before {
+  content: "";
+  position: absolute;
+  inset: -10% -10% auto -10%;
+  height: 420px;
+  background:
+    radial-gradient(closest-side, rgba(180, 190, 254, 0.35), transparent 70%),
+    radial-gradient(closest-side, rgba(166, 227, 161, 0.25), transparent 70%);
+  background-position: 15% 0%, 85% 20%;
+  background-repeat: no-repeat;
+  filter: blur(10px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Generic glass surface (cards, modals) */
+.design-modern .modern-surface {
+  border-radius: 1.75rem !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  background: linear-gradient(135deg, rgba(180, 190, 254, 0.35), rgba(166, 227, 161, 0.20)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  box-shadow: 0 10px 34px 0 rgba(31, 38, 135, 0.16), 0 2px 8px 0 rgba(31, 38, 135, 0.08);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.design-modern .modern-surface:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 40px 0 rgba(31, 38, 135, 0.22);
+}
+.design-modern.dark .modern-surface,
+.design-modern .dark .modern-surface {
+  background: linear-gradient(135deg, rgba(137, 180, 250, 0.22), rgba(49, 50, 68, 0.55)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.25) !important;
+}
+
+.design-modern .modern-btn {
+  border-radius: 9999px !important;
+  background-image: linear-gradient(120deg, #89b4fa, #b4befe 60%, #f5c2e7);
+  color: #181825 !important;
+  box-shadow: 0 6px 20px 0 rgba(137, 180, 250, 0.35);
+  border: none !important;
+}
+.design-modern .modern-btn:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 10px 26px 0 rgba(137, 180, 250, 0.45);
+}
+
+.design-modern .modern-input {
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.65) !important;
+  border: 1px solid rgba(180, 190, 254, 0.4) !important;
+  box-shadow: 0 4px 16px 0 rgba(31, 38, 135, 0.08);
+}
+.design-modern.dark .modern-input,
+.design-modern .dark .modern-input {
+  background: rgba(35, 38, 52, 0.65) !important;
+  border: 1px solid rgba(148, 163, 184, 0.2) !important;
+}
+
+.design-modern .modern-chip {
+  border-radius: 9999px !important;
+  backdrop-filter: blur(10px);
+}
+
+/* ---- Home / Profile page ---- */
+.design-modern .modern-avatar-ring {
+  position: relative;
+  border-radius: 9999px;
+  padding: 5px;
+  background: conic-gradient(from 180deg, #b4befe, #a6e3a1, #f9e2af, #fab387, #f38ba8, #b4befe);
+  box-shadow: 0 12px 30px 0 rgba(137, 180, 250, 0.35);
+  animation: modernRingSpin 12s linear infinite;
+}
+.design-modern .modern-avatar-ring img {
+  border-width: 4px !important;
+}
+@keyframes modernRingSpin {
+  0% { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+
+.design-modern .modern-title-gradient {
+  background-image: linear-gradient(90deg, #89b4fa, #b4befe 45%, #f5c2e7 75%, #fab387);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+}
+
+.design-modern .modern-menu-card {
+  border-radius: 1.75rem !important;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.55), rgba(180, 190, 254, 0.25)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 10px 28px 0 rgba(31, 38, 135, 0.14);
+  color: #232634 !important;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.design-modern .modern-menu-card:hover {
+  transform: translateY(-6px) scale(1.03);
+  box-shadow: 0 18px 40px 0 rgba(31, 38, 135, 0.22);
+}
+.design-modern.dark .modern-menu-card,
+.design-modern .dark .modern-menu-card {
+  background: linear-gradient(160deg, rgba(49, 50, 68, 0.65), rgba(137, 180, 250, 0.18)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  color: #f9e2af !important;
+}
+.design-modern .modern-menu-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, rgba(255,255,255,0.65), rgba(180,190,254,0.35));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.5), 0 4px 14px rgba(31,38,135,0.12);
+  margin-bottom: 0.5rem;
+}
+.design-modern.dark .modern-menu-icon,
+.design-modern .dark .modern-menu-icon {
+  background: linear-gradient(135deg, rgba(49,50,68,0.8), rgba(137,180,250,0.25));
+  box-shadow: inset 0 0 0 1px rgba(148,163,184,0.25), 0 4px 14px rgba(0,0,0,0.25);
+}
+
+.design-modern .modern-search-wrap {
+  position: relative;
+}
+.design-modern .modern-search-wrap .modern-input {
+  padding-left: 2.75rem !important;
+}
+.design-modern .modern-search-icon {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Floating wish bubble refresh */
+.design-modern .modern-bubble {
+  border-radius: 9999px !important;
+  box-shadow: 0 14px 34px 0 rgba(31, 38, 135, 0.20), 0 0 0 1px rgba(255,255,255,0.35) inset !important;
+  transition: transform 0.35s cubic-bezier(.34,1.56,.64,1), box-shadow 0.3s ease;
+}
+.design-modern .modern-bubble:hover {
+  transform: translateY(-4px) scale(1.05);
+  box-shadow: 0 20px 44px 0 rgba(31, 38, 135, 0.28), 0 0 0 1px rgba(255,255,255,0.45) inset !important;
+}
+
+/* ---- Wish detail page ---- */
+.design-modern .modern-back-link {
+  border-radius: 9999px !important;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px 0 rgba(31, 38, 135, 0.10);
+}
+
+.design-modern .modern-wish-card {
+  border-radius: 2rem !important;
+  background: linear-gradient(160deg, rgba(255,255,255,0.7), rgba(180,190,254,0.25)) !important;
+  border: 1px solid rgba(255,255,255,0.55) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 20px 50px 0 rgba(31, 38, 135, 0.18), 0 2px 10px 0 rgba(31,38,135,0.08) !important;
+  overflow: hidden;
+  position: relative;
+}
+.design-modern.dark .modern-wish-card,
+.design-modern .dark .modern-wish-card {
+  background: linear-gradient(160deg, rgba(49,50,68,0.75), rgba(137,180,250,0.16)) !important;
+  border: 1px solid rgba(148,163,184,0.22) !important;
+}
+.design-modern .modern-wish-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  background: linear-gradient(90deg, #89b4fa, #b4befe, #f5c2e7, #fab387, #f9e2af);
+}
+
+.design-modern .modern-stat-chip {
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.55) !important;
+  border: 1px solid rgba(180, 190, 254, 0.4) !important;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px 0 rgba(31, 38, 135, 0.10);
+}
+.design-modern.dark .modern-stat-chip,
+.design-modern .dark .modern-stat-chip {
+  background: rgba(35, 38, 52, 0.55) !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+}

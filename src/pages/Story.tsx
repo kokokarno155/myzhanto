@@ -4,10 +4,12 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import Footer from '../components/Footer';
 import Blobs from '../components/Blobs';
+import { useTheme } from '../context/ThemeContext';
 
 const PAGE_SIZE = 5;
 
 export default function Story() {
+  const { dark } = useTheme();
   const [isAdmin, setIsAdmin] = useState(false);
   const [stories, setStories] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -216,7 +218,7 @@ export default function Story() {
     <div className="relative min-h-screen w-full flex flex-col justify-start items-center pt-16 pb-10 bg-transparent overflow-hidden">
       {/* Blobs full width, flexible for all screen sizes */}
       <div className="absolute inset-0 w-full h-full pointer-events-none -z-10">
-        <Blobs dark={document.documentElement.classList.contains('dark')} />
+        <Blobs dark={dark} />
       </div>
       <Link
         to="/"
@@ -242,7 +244,7 @@ export default function Story() {
               placeholder="Search stories..."
               value={searchQuery}
               onChange={handleSearch}
-              className="w-full bg-gray-800 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+              className="w-full bg-white dark:bg-gray-800 text-[#232634] dark:text-white placeholder:text-gray-400 rounded-lg pl-10 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all shadow"
             />
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
           </div>
@@ -270,8 +272,8 @@ export default function Story() {
             to={`/story/${btoa(story.id)}`}
             className="group block rounded-2xl p-4 md:p-6 bg-[rgba(242,205,205,0.75)] dark:bg-[#232634]/80 mx-auto w-full max-w-xs sm:max-w-md md:max-w-xl hover:scale-105 transition-all relative overflow-hidden border-2 border-[rgba(242,205,205,0.45)] dark:border-[#232634]"
             style={{
-              boxShadow: `0 0 0 4px ${document.documentElement.classList.contains('dark') ? 'rgba(249,226,175,0.18)' : 'rgba(242,205,205,0.18)'}${story.id ? '' : ''}`,
-              ...(document.documentElement.classList.contains('dark')
+              boxShadow: `0 0 0 4px ${dark ? 'rgba(249,226,175,0.18)' : 'rgba(242,205,205,0.18)'}${story.id ? '' : ''}`,
+              ...(dark
                 ? { filter: 'drop-shadow(0 0 12px #f9e2af44)' }
                 : { filter: 'drop-shadow(0 0 16px #f2cdcd44)' })
             }}

@@ -7,6 +7,7 @@ import { safeConsoleLog } from '../utils/maskLog';
 import Footer from '../components/Footer';
 import { getJakartaISOString } from '../utils/dateUtils'; // Add getJakartaISOString import
 import StoryBlobs from '../components/StoryBlobs';
+import { useTheme } from '../context/ThemeContext';
 
 // Removed duplicate safeConsoleLog declaration because it's imported from '../utils/maskLog'
 
@@ -33,13 +34,9 @@ export default function StoryDetails() {
     next?: { id: string; title: string };
   }>({});
   // Detect dark mode (same as Interests)
-  const [dark, setDark] = useState(false);
+  const { dark } = useTheme();
 
   const navigate = useNavigate();
-
-  useEffect(() => {
-    setDark(document.documentElement.classList.contains('dark'));
-  }, []);
 
   // Add this helper function to format the content
   const formatContent = (content: string) => {

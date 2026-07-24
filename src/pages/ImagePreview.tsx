@@ -3,8 +3,10 @@ import { useParams, Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { SUPABASE_BUCKET_NAME } from '../config/supabase.config';
 import Footer from '../components/Footer';
+import { useTheme } from '../context/ThemeContext';
 
 export default function ImagePreview() {
+  const { dark } = useTheme();
   const { id } = useParams<{ id: string }>();
   const [pictureUrl, setPictureUrl] = useState<string>('');
   const [error, setError] = useState('');
@@ -61,7 +63,7 @@ export default function ImagePreview() {
       {/* Playful, theme-adaptive blob background */}
       {pictureUrl && (
         <>
-          {document.documentElement.classList.contains('dark') ? (
+          {dark ? (
             <svg className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[300px] opacity-30 z-0 animate-blob-float" viewBox="0 0 600 300" fill="none"><ellipse cx="300" cy="150" rx="280" ry="110" fill="#b4befe" /></svg>
           ) : (
             <svg className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[300px] opacity-30 z-0 animate-blob-float" viewBox="0 0 600 300" fill="none"><ellipse cx="300" cy="150" rx="280" ry="110" fill="#f9e2af" /></svg>

@@ -1,15 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import WishForm from './WishForm';
 import WishBubble from './WishBubble';
-import { Sparkles } from 'lucide-react';
+import HeroBubbleIntro from './HeroBubbleIntro';
+import { Sparkles, Search } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Blobs from './Blobs';
+import { useTheme } from '../context/ThemeContext';
 
-export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v: boolean) => void }) {  const [showWishForm, setShowWishForm] = useState(false);
+export default function Profile({ dark }: { dark: boolean; setDark?: (v: boolean) => void }) {
+  const [showWishForm, setShowWishForm] = useState(false);
   const [wishes, setWishes] = useState<any[]>([]);
   const [bubblePositions, setBubblePositions] = useState<{ left: string; top: string; z: number }[]>([]);
   const [search, setSearch] = useState('');
+  const { designMode, adminDefaultDesignMode, setAdminDefaultDesignMode } = useTheme();
+  const [savingDesign, setSavingDesign] = useState(false);
+  const isModern = designMode === 'modern';
+
+  // Wish bubbles stay hidden (in WishBubble) until the hero bubble intro
+  // bursts, then all of them fall in together — tied to the hero pop
+  // moment (via HeroBubbleIntro's onPop callback), not to scroll position,
+  // so they aren't missed if the bubble section sits below the fold.
+  const [bubblesInView, setBubblesInView] = useState(false);
 
   // Cek apakah admin login
   const [isAdmin, setIsAdmin] = useState(false);
@@ -125,7 +137,8 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
   ];
 
   return (
-    <div className="relative flex flex-col items-center min-h-screen w-full pt-8 pb-8 md:pt-10 md:pb-10 font-rounded transition-colors bg-[#f6faff] dark:bg-[#181825]">
+    <div className={`relative flex flex-col items-center min-h-screen w-full pt-8 pb-8 md:pt-10 md:pb-10 font-rounded transition-colors bg-[#f6faff] dark:bg-[#181825] ${isModern ? 'modern-page modern-glow-bg' : ''}`}>
+      <HeroBubbleIntro dark={dark} onPop={() => setBubblesInView(true)} />
       {/* Theme toggle & Logout button */}
 
       {/* Main Blobs Background (mockup style, responsive) */}
@@ -147,17 +160,19 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
       {/* SLIDER ONLY: Custom dark/light mode switch at top-right (HIDE this, use only global from App.tsx) */}
       {/* <div className="fixed top-4 right-4 md:top-6 md:right-8 z-50"> ...theme toggle... </div> */}
       {/* Greeting */}
-      <h1 className={`text-4xl md:text-5xl font-extrabold mb-3 md:mb-4 text-center ${dark ? 'text-[#f5e0dc]' : 'text-[#232634]'}`}>Hi, I’m Zhanto!</h1>
-      <p className={`text-lg md:text-2xl mb-6 md:mb-8 text-center ${dark ? 'text-[#a6adc8]' : 'text-[#6c6f85]'}`}>
+      <h1 className={`relative z-10 text-4xl md:text-5xl font-extrabold mb-3 md:mb-4 text-center ${isModern ? 'modern-title-gradient' : (dark ? 'text-[#f5e0dc]' : 'text-[#232634]')}`}>Hi, I’m Zhanto!</h1>
+      <p className={`relative z-10 text-lg md:text-2xl mb-6 md:mb-8 text-center ${dark ? 'text-[#a6adc8]' : 'text-[#6c6f85]'}`}>
         Light notes about world, art, & thoughts yang suka nyasar akhirnya kesini<span className="inline-block"></span>
       </p>
       {/* Avatar */}
-      <div className="mb-4 md:mb-6 flex flex-col items-center">
-        <img
-          src="/photo_profile.jpg"
-          alt="Zhanto Avatar"
-          className={`w-24 h-24 md:w-36 md:h-36 rounded-full border-4 md:border-8 ${dark ? 'border-[#232634]' : 'border-[#f9e2af]'} shadow-lg bg-[#232634] object-cover`}
-        />
+      <div className="relative z-10 mb-4 md:mb-6 flex flex-col items-center">
+        <div className={isModern ? 'modern-avatar-ring' : ''}>
+          <img
+            src="/photo_profile.jpg"
+            alt="Zhanto Avatar"
+            className={`w-24 h-24 md:w-36 md:h-36 rounded-full border-4 md:border-8 ${dark ? 'border-[#232634]' : 'border-[#f9e2af]'} shadow-lg bg-[#232634] object-cover`}
+          />
+        </div>
         {/* Tombol Logout di bawah profile picture */}
         {isAdmin && (
           <button
@@ -170,6 +185,32 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
           >
             Logout
           </button>
+        )}
+        {/* Admin-only: pilih tampilan default (New/Old) untuk semua pengunjung */}
+        {isAdmin && (
+          <div className="mt-3 flex flex-col items-center gap-1">
+            <span className={`text-xs font-bold ${dark ? 'text-[#a6adc8]' : 'text-[#6c6f85]'}`}>
+              Default tampilan situs
+            </span>
+            <div className="flex items-center gap-1 rounded-full bg-white/70 dark:bg-[#232634]/80 backdrop-blur-md shadow px-1 py-1 text-xs font-bold border border-white/30 dark:border-[#45475a]/60">
+              <button
+                type="button"
+                disabled={savingDesign}
+                onClick={async () => { setSavingDesign(true); await setAdminDefaultDesignMode('classic'); setSavingDesign(false); }}
+                className={`px-3 py-1 rounded-full transition-colors disabled:opacity-50 ${adminDefaultDesignMode === 'classic' ? 'bg-[#b4befe] text-[#232634]' : 'text-[#6c6f85] dark:text-[#a6adc8]'}`}
+              >
+                Old
+              </button>
+              <button
+                type="button"
+                disabled={savingDesign}
+                onClick={async () => { setSavingDesign(true); await setAdminDefaultDesignMode('modern'); setSavingDesign(false); }}
+                className={`px-3 py-1 rounded-full transition-colors disabled:opacity-50 ${adminDefaultDesignMode === 'modern' ? 'bg-[#89b4fa] text-[#181825]' : 'text-[#6c6f85] dark:text-[#a6adc8]'}`}
+              >
+                New
+              </button>
+            </div>
+          </div>
         )}
         {/* Social Links */}
         <div className="flex gap-3 mt-4">
@@ -188,15 +229,19 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
         </div>
       </div>
       {/* Menu Cards (responsive, below avatar/greeting) */}
-      <div className="flex flex-col md:flex-row gap-6 md:gap-8 mb-12 md:mb-20 z-10 w-full max-w-2xl justify-center items-center">
+      <div className="relative flex flex-col md:flex-row gap-6 md:gap-8 mb-12 md:mb-20 z-10 w-full max-w-2xl justify-center items-center">
         {menu.map((item) => (
           <Link
             key={item.label}
             to={item.to}
-            className={`flex flex-col items-center justify-center rounded-2xl px-8 py-8 md:px-12 md:py-10 shadow-lg hover:scale-105 transition-all font-extrabold text-lg md:text-xl ${dark ? 'bg-gray-800/80 text-white' : 'bg-gray-100/80 text-[#232634]'}`}
+            className={`flex flex-col items-center justify-center rounded-2xl px-8 py-8 md:px-12 md:py-10 shadow-lg hover:scale-105 transition-all font-extrabold text-lg md:text-xl ${isModern ? 'modern-menu-card' : (dark ? 'bg-gray-800/80 text-white' : 'bg-gray-100/80 text-[#232634]')}`}
             style={{ minWidth: 180, minHeight: 140, maxWidth: 240 }}
           >
-            <span className="text-4xl md:text-5xl mb-3">{item.emoji}</span>
+            {isModern ? (
+              <span className="modern-menu-icon text-3xl">{item.emoji}</span>
+            ) : (
+              <span className="text-4xl md:text-5xl mb-3">{item.emoji}</span>
+            )}
             <span className="text-xl md:text-2xl font-bold mb-1">{item.label}</span>
           </Link>
         ))}
@@ -208,20 +253,21 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
           ${dark
             ? 'bg-[#89b4fa] text-[#181825] hover:bg-[#b4befe]'
             : 'bg-[#b4befe] text-[#232634] hover:bg-[#a6e3a1]'
-        }`}
+        } ${isModern ? 'modern-btn' : ''}`}
         style={{ letterSpacing: 0.5 }}
       >
         <Sparkles className="text-yellow-300" size={18} />
         Create a Bubble
       </button>
       {/* Search Bar */}
-      <div className="w-full max-w-xs md:max-w-lg mb-8 md:mb-10 z-10">
+      <div className={`relative w-full max-w-xs md:max-w-lg mb-8 md:mb-10 z-10 ${isModern ? 'modern-search-wrap' : ''}`}>
+        {isModern && <Search className="modern-search-icon" size={18} />}
         <input
           type="text"
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Search bubbles..."
-          className={`w-full px-4 py-2 md:px-5 md:py-2 rounded-full border-none outline-none bg-white dark:bg-[#232634] text-base ${dark ? 'text-white placeholder:text-[#a6adc8]' : 'text-[#232634] placeholder:text-[#6c6f85]'} shadow`}
+          className={`w-full px-4 py-2 md:px-5 md:py-2 rounded-full border-none outline-none bg-white dark:bg-[#232634] text-base ${dark ? 'text-white placeholder:text-[#a6adc8]' : 'text-[#232634] placeholder:text-[#6c6f85]'} shadow ${isModern ? 'modern-input' : ''}`}
         />
       </div>
       {/* Floating Bubbles */}
@@ -245,7 +291,9 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
               displayType={wish.display_name_type}
               timestamp={wish.created_at}
               dark={dark}
+              modern={isModern}
               hideAvatar
+              startAnimation={bubblesInView}
             />
           </div>
         ))}
@@ -255,6 +303,8 @@ export default function Profile({ dark, setDark }: { dark: boolean; setDark: (v:
         <WishForm
           onClose={() => setShowWishForm(false)}
           onWishCreated={() => {/* refetch wishes */}}
+          dark={dark}
+          modern={isModern}
         />
       )}
     </div>

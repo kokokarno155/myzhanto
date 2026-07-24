@@ -69,3 +69,15 @@ export function isAuthenticated(): boolean {
   const admin = getAdminSession();
   return Boolean(admin?.role === 'authenticated');
 }
+
+// Headers that let a Netlify function re-verify (server-side) that the
+// current visitor is really a logged in admin, used to gate admin-only
+// backend endpoints such as /api/verseAccess and /api/siteDesign (POST).
+export function getAdminAuthHeaders(): Record<string, string> {
+  const admin = getAdminSession();
+  if (!admin) return {};
+  return {
+    'x-admin-id': admin.id,
+    'x-admin-username': admin.username,
+  };
+}

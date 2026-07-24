@@ -1,4 +1,3 @@
-import React from 'react';
 import { Routes, Route } from 'react-router-dom';
 import Profile from './components/Profile';
 import Interests from './pages/Interests';
@@ -10,27 +9,20 @@ import AdminLogin from './pages/AdminLogin';
 import CreateStory from './pages/CreateStory';
 import ImagePreview from './pages/ImagePreview';
 import Playlists from './pages/Playlists';
+import { useTheme } from './context/ThemeContext';
 
 function App() {
-  const [dark, setDark] = React.useState(true); // Default to dark mode
-
-  React.useEffect(() => {
-    if (dark) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [dark]);
+  const { dark, toggleColorMode, designMode, setDesignOverride, isDesignOverridden, isAdmin } = useTheme();
 
   return (
     <div className="relative min-h-screen w-full font-sans transition-colors bg-latte-base dark:bg-mocha-base overflow-hidden">
       {/* Global dark/light mode switch */}
-      <div className="fixed top-6 right-8 z-50">
+      <div className="fixed top-6 right-8 z-50 flex flex-col items-end gap-2">
         <label className="relative inline-flex items-center cursor-pointer w-16 h-9">
           <input
             type="checkbox"
             checked={dark}
-            onChange={() => setDark(!dark)}
+            onChange={toggleColorMode}
             className="sr-only peer"
             aria-label="Toggle dark mode"
           />
@@ -50,11 +42,43 @@ function App() {
             style={{ zIndex: 1 }}
           />
         </label>
+
+        {/* New / Old design switch - visitors may override for their own view */}
+        <div
+          className="flex items-center gap-1 rounded-full bg-white/70 dark:bg-[#232634]/80 backdrop-blur-md shadow px-1 py-1 text-xs font-bold border border-white/30 dark:border-[#45475a]/60"
+          role="group"
+          aria-label="Pilih tampilan New atau Old"
+        >
+          <button
+            type="button"
+            onClick={() => setDesignOverride('classic')}
+            className={`px-3 py-1 rounded-full transition-colors ${designMode === 'classic' ? 'bg-[#b4befe] text-[#232634]' : 'text-[#6c6f85] dark:text-[#a6adc8] hover:text-[#232634] dark:hover:text-white'}`}
+          >
+            Old
+          </button>
+          <button
+            type="button"
+            onClick={() => setDesignOverride('modern')}
+            className={`px-3 py-1 rounded-full transition-colors ${designMode === 'modern' ? 'bg-[#89b4fa] text-[#181825]' : 'text-[#6c6f85] dark:text-[#a6adc8] hover:text-[#232634] dark:hover:text-white'}`}
+          >
+            New
+          </button>
+          {isDesignOverridden && !isAdmin && (
+            <button
+              type="button"
+              onClick={() => setDesignOverride(null)}
+              title="Ikuti tampilan default situs"
+              className="px-2 py-1 rounded-full text-[#6c6f85] dark:text-[#a6adc8] hover:text-[#232634] dark:hover:text-white"
+            >
+              ↺
+            </button>
+          )}
+        </div>
       </div>
       {/* Main content */}
       <div className="relative z-10">
         <Routes>
-          <Route path="/" element={<Profile dark={dark} setDark={setDark} />} />
+          <Route path="/" element={<Profile dark={dark} setDark={() => toggleColorMode()} />} />
           <Route path="/interests" element={<Interests dark={dark} />} />
           <Route path="/story" element={<Story />} />
           <Route path="/story/:maskedId" element={<StoryDetails />} />

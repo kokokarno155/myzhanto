@@ -6,9 +6,10 @@ interface WishFormProps {
   onClose: () => void;
   onWishCreated: () => void;
   dark?: boolean;
+  modern?: boolean;
 }
 
-export default function WishForm({ onClose, onWishCreated, dark }: WishFormProps) {
+export default function WishForm({ onClose, onWishCreated, dark, modern }: WishFormProps) {
   const [content, setContent] = useState('');
   const [authorName, setAuthorName] = useState('');
   const [displayType, setDisplayType] = useState<'full' | 'anonymous' | 'censored'>('full');
@@ -91,7 +92,7 @@ export default function WishForm({ onClose, onWishCreated, dark }: WishFormProps
 
   return (
     <div className="fixed inset-0 bg-[#181825]/80 dark:bg-[#181825]/90 flex items-center justify-center z-50">
-      <div className={`relative w-full max-w-md rounded-2xl p-0 shadow-2xl border border-[#b4befe]/30 overflow-hidden ${dark ? 'bg-[#232634]' : 'bg-[#f6faff]'}`}> 
+      <div className={`relative w-full max-w-md rounded-2xl p-0 shadow-2xl border border-[#b4befe]/30 overflow-hidden ${dark ? 'bg-[#232634]' : 'bg-[#f6faff]'} ${modern ? 'modern-surface' : ''}`}> 
         {/* Header with icon and title */}
         <div className="flex items-center gap-3 px-8 pt-8 pb-2">
           <div className="bg-[#b4befe] dark:bg-[#a6e3a1] rounded-full p-2 flex items-center justify-center">
@@ -179,7 +180,7 @@ export default function WishForm({ onClose, onWishCreated, dark }: WishFormProps
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full mt-2 bg-gradient-to-r from-[#b4befe] to-[#89b4fa] hover:from-[#a6e3a1] hover:to-[#b4befe] text-[#232634] dark:text-[#232634] font-bold py-3 rounded-xl flex items-center justify-center gap-2 text-lg shadow-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+            className={`w-full mt-2 bg-gradient-to-r from-[#b4befe] to-[#89b4fa] hover:from-[#a6e3a1] hover:to-[#b4befe] text-[#232634] dark:text-[#232634] font-bold py-3 rounded-xl flex items-center justify-center gap-2 text-lg shadow-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed ${modern ? 'modern-btn' : ''}`}
           >
             <span className="text-xl">💬</span>
             {isSubmitting ? 'Saving...' : 'Yapp away'}

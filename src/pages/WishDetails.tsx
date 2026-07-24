@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Footer from '../components/Footer';
 import { getJakartaISOString } from '../utils/dateUtils';
+import { useTheme } from '../context/ThemeContext';
 
 interface Wish {
   id: string;
@@ -24,6 +25,8 @@ interface Wish {
 
 export default function WishDetails() {
   const { maskedId } = useParams();
+  const { designMode } = useTheme();
+  const isModern = designMode === 'modern';
   const [wish, setWish] = useState<Wish | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -311,7 +314,7 @@ export default function WishDetails() {
 
   // Redesigned card
   return (
-    <div className="w-full min-h-screen flex flex-col justify-between bg-[#f6faff] dark:bg-[#181825] relative">
+    <div className={`w-full min-h-screen flex flex-col justify-between bg-[#f6faff] dark:bg-[#181825] relative ${isModern ? 'modern-page modern-glow-bg' : ''}`}>
       <YappingBackground />
       <div className="w-full max-w-2xl mx-auto px-2 py-12 z-10 relative flex flex-col items-center">
         <div className="w-full flex justify-center">
@@ -322,13 +325,14 @@ export default function WishDetails() {
                 // Theme adaptive
                 'border-[#f9e2af] text-[#232634] bg-[#f9e2af]/80 hover:bg-[#fab387]/80 hover:border-[#fab387] dark:border-[#f9e2af]/60 dark:text-[#f9e2af] dark:bg-transparent dark:hover:bg-[#f9e2af]/10'
               }
+              ${isModern ? 'modern-back-link' : ''}
             `}
           >
             <ArrowLeft size={20} />
             <span className="font-bold">Back to Home</span>
           </Link>
         </div>
-        <div className="rounded-3xl bg-white/80 dark:bg-[#232634]/90 shadow-2xl border border-[#f9e2af]/40 px-6 py-10 md:px-12 md:py-12 flex flex-col items-center relative" style={{ minWidth: 320 }}>
+        <div className={`rounded-3xl bg-white/80 dark:bg-[#232634]/90 shadow-2xl border border-[#f9e2af]/40 px-6 py-10 md:px-12 md:py-12 flex flex-col items-center relative ${isModern ? 'modern-wish-card' : ''}`} style={{ minWidth: 320 }}>
           {/* Star and emoji */}
           <div className="absolute -top-8 left-8 flex items-center gap-2">
             <span className="text-4xl drop-shadow-lg">⭐</span>
@@ -359,7 +363,7 @@ export default function WishDetails() {
         </div>
         {/* Analytics UI for admin */}
         {isAdmin && wish && (
-          <div className="w-full bg-[#f9e2af]/30 dark:bg-[#b4befe]/10 border border-[#f9e2af] dark:border-[#b4befe] rounded-xl px-4 py-3 mb-6 mt-8 text-[#232634] dark:text-[#f9e2af] shadow-sm">
+          <div className={`w-full bg-[#f9e2af]/30 dark:bg-[#b4befe]/10 border border-[#f9e2af] dark:border-[#b4befe] rounded-xl px-4 py-3 mb-6 mt-8 text-[#232634] dark:text-[#f9e2af] shadow-sm ${isModern ? 'modern-stat-chip' : ''}`}>
             <div className="font-bold text-lg mb-1 flex items-center gap-2">
               <span>Analytics</span>
             </div>
@@ -402,15 +406,15 @@ export default function WishDetails() {
         )}
         {/* Comments and analytics (optional, can be restyled if needed) */}
         {((wish?.comments ?? []).length > 0 || isAdmin) && (
-          <div className="mt-8 border-t border-gray-700 pt-6">
-            <h3 className="text-xl font-semibold mb-4">Blabber bubble</h3>
+          <div className="mt-8 border-t border-gray-300 dark:border-gray-700 pt-6 w-full">
+            <h3 className="text-xl font-semibold mb-4 text-[#232634] dark:text-white">Blabber bubble</h3>
 
             {isAdmin && (
               <form onSubmit={handleAddComment} className="mb-6">
                 <textarea
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  className="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white"
+                  className="w-full bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg p-3 text-[#232634] dark:text-white"
                   placeholder="Add a comment..."
                   rows={3}
                 />
@@ -427,14 +431,14 @@ export default function WishDetails() {
             {(wish?.comments ?? []).length > 0 ? (
               <div className="space-y-4">
                 {(wish.comments ?? []).map((comment, index) => (
-                  <div key={index} className="bg-gray-900 rounded-lg p-4">
+                  <div key={index} className="bg-gray-100 dark:bg-gray-900 rounded-lg p-4">
                     <div className="flex justify-between items-start mb-2">
-                      <span className="font-medium text-blue-400">{comment.admin_name}</span>
-                      <span className="text-sm text-gray-400">
+                      <span className="font-medium text-blue-500 dark:text-blue-400">{comment.admin_name}</span>
+                      <span className="text-sm text-gray-500 dark:text-gray-400">
                         {new Date(comment.created_at).toLocaleString('en-US', { timeZone: 'Asia/Jakarta' })}
                       </span>
                     </div>
-                    <p className="text-gray-300">{comment.text}</p>
+                    <p className="text-gray-700 dark:text-gray-300">{comment.text}</p>
                   </div>
                 ))}
               </div>
